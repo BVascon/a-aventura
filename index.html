@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7cb342">
+<meta name="mobile-web-app-capable" content="yes">
+<title>A Aventura do Afonso</title>
+<meta name="claude:search" content="Jogo educativo para tablet em que uma criança percorre um mapa de aventura e resolve desafios de matemática, sons, inglês, letras, lógica, sudoku e perceção visual. Inclui minijogos especiais, recompensas para decorar o mundo e uma área reservada aos pais com PIN. Parecido com um mapa de níveis de jogo infantil.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#263238;--muted:#78909c;--go:#43a047;--accent:#ff7043;--card:#fff;--r:22px;font-family:"Nunito","Baloo 2","Trebuchet MS",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;color:var(--ink);background:#fff8e1;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#app{height:100%}
+.screen{height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.center-col{align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px}
+h1{font-size:clamp(26px,4vw,40px);margin:.2em 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.emo{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;line-height:1}
+.emo.big{font-size:clamp(46px,7vw,72px)} .emo.huge{font-size:clamp(80px,13vw,130px)}
+.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:800;font-size:18px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.15);transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.btn.big{font-size:24px;padding:16px 30px}
+.btn.sm{font-size:14px;padding:7px 14px}
+.btn.go{background:var(--go);color:#fff} .btn.play{background:#ff9800;color:#fff} .btn.gift{background:#ec407a;color:#fff}
+.btn.ghost{background:#fff;border:2px solid #cfd8dc} .btn.danger{background:#e53935;color:#fff}
+.btn.icon{width:56px;height:56px;padding:0;font-size:28px;display:grid;place-items:center}
+.btn[disabled]{opacity:.4}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap} .row.center{justify-content:center} .row.end{justify-content:flex-end}
+.muted{color:var(--muted)} .small{font-size:13px}
+.tag{background:#eceff1;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700} .tag.th{background:#f3e5f5;color:#6a1b9a}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(255,255,255,.75);backdrop-filter:blur(6px);z-index:5}
+.bar .ttl{flex:1;font-weight:900;font-size:22px;text-align:center}
+.gear{margin-left:auto;width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.6);font-size:26px;position:relative}
+.gear.holding{animation:hold 1.5s linear forwards}
+@keyframes hold{to{box-shadow:0 0 0 8px #ff9800;transform:rotate(180deg)}}
+.stars{font-weight:900;font-size:20px} .stars.big{font-size:34px}
+.who{font-weight:900;font-size:20px;display:flex;align-items:center;gap:6px}
+.next-game{background:#fff3e0;border-radius:999px;padding:6px 12px;font-weight:800}
+/* Mapa */
+.map{flex:1;overflow-y:auto;position:relative}
+.track{position:relative;width:min(100%,720px);margin:0 auto}
+.road{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.18);display:grid;place-items:center;font-size:38px}
+.node .ic{font-family:"Noto Color Emoji",sans-serif}
+.node .nn{position:absolute;bottom:-12px;background:#37474f;color:#fff;border-radius:10px;font-size:13px;padding:1px 8px;font-weight:800}
+.node.done{background:#fff9c4} .node .tick{position:absolute;top:-10px;right:-10px;font-size:24px}
+.node.cur{background:#ffcc80;width:100px;height:100px;animation:bob 1.6s ease-in-out infinite;border-color:#ff9800}
+.node.lock{background:#eceff1;filter:grayscale(.7);opacity:.85;font-size:30px}
+.node.special{border-radius:26px;width:96px;height:96px;background:#f8bbd0;border-color:#ec407a}
+.node.special.lock{filter:none;opacity:1}
+.node em{position:absolute;top:-26px;white-space:nowrap;background:#ec407a;color:#fff;border-radius:10px;padding:2px 8px;font-style:normal;font-size:14px;font-weight:800}
+.node .me{position:absolute;left:-50px;top:-22px;font-size:44px;animation:bob2 1.2s ease-in-out infinite}
+@keyframes bob2{50%{transform:translateY(-8px)}}
+.deco{position:absolute;font-size:40px;transform:translate(-50%,-50%);pointer-events:none;opacity:.9}
+.deco.won{font-size:54px;filter:drop-shadow(0 4px 2px rgba(0,0,0,.25))}
+@keyframes bob{50%{transform:translate(-50%,-56%)}}
+.btn.play{position:absolute;bottom:22px;left:0;right:0;margin:0 auto;width:fit-content;z-index:6}
+/* Jogar */
+.play,.intro{background:linear-gradient(180deg,#fffde7,#fff3e0)}
+.prog{display:flex;gap:6px;flex:1;justify-content:center} .prog i{width:18px;height:18px;border-radius:50%;background:#e0e0e0} .prog i.on{background:var(--go)} .prog i.now{background:var(--accent);transform:scale(1.2)}
+.instr{text-align:center;font-weight:800;font-size:20px;color:#5d4037;min-height:28px;padding:4px}
+.area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:10px 14px 70px;overflow:auto}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;min-height:40px;max-width:100%}
+.stage.tappable{cursor:pointer;background:rgba(255,255,255,.6);border-radius:var(--r);padding:10px 22px}
+.spk{position:absolute;right:4px;top:4px;font-size:18px;background:#fff;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;box-shadow:0 2px 4px rgba(0,0,0,.15)}
+.spk.big{position:static;width:44px;height:44px;font-size:24px}
+.opts{display:grid;gap:16px;grid-template-columns:repeat(var(--c,3),minmax(0,1fr));width:min(100%,760px)}
+.opts.n2{--c:2}.opts.n3{--c:3}.opts.n4{--c:4}.opts.n6{--c:3}.opts.n9,.opts.grid3{--c:3}
+.opts.wide{--c:3} .opts.wide.n2{--c:2}
+.opt{position:relative;border:0;background:var(--card);border-radius:var(--r);min-height:120px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform .15s,opacity .3s}
+.opt:active{transform:scale(.96)}
+.opt.right{background:#c8e6c9;box-shadow:0 0 0 5px var(--go)} .opt.wrong{animation:shake .45s} .opt.off{opacity:.2;pointer-events:none}
+.opt.sel{box-shadow:0 0 0 5px #42a5f5}
+.pulse{animation:pulse 1s ease-in-out infinite!important;box-shadow:0 0 0 6px #ffca28!important}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.shake{animation:shake .45s}
+.num{font-size:clamp(44px,7vw,64px);font-weight:900;color:#3949ab}
+.let{font-size:clamp(52px,8vw,80px);font-weight:900;color:#3949ab;font-family:"Andika","Comic Sans MS","Trebuchet MS",sans-serif}
+.let.ghost{color:#cfd8dc}
+.grp{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:300px;font-size:clamp(34px,5vw,46px)}
+.grp.tens{max-width:330px;font-size:30px} .grp.small{font-size:28px;max-width:200px} .grp.cmp{font-size:34px}
+.grp.box{border:3px dashed #ffb74d;border-radius:16px;padding:6px;font-size:30px;max-width:120px}
+.grp .it{display:inline-block;transition:transform .2s} .grp .it.x{opacity:.35;position:relative} .grp .it.x::after{content:"✕";position:absolute;left:0;right:0;text-align:center;color:#e53935;font-weight:900}
+.it.lit{transform:scale(1.35);filter:drop-shadow(0 0 6px #ffca28)}
+.eq{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center} .eq b{font-size:46px;color:#ef6c00}
+.eq.sym .num{background:#fff;border-radius:18px;padding:4px 20px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+.pat{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:clamp(36px,6vw,54px);background:#fff;border-radius:var(--r);padding:12px 16px}
+.pat .q{width:64px;height:64px;border:4px dashed #ff9800;border-radius:16px;display:grid;place-items:center;font-weight:900;color:#ff9800;font-size:36px}
+.pat .num{font-size:inherit}
+.band1{background:#fff59d;border-radius:12px} .band2{background:#b3e5fc;border-radius:12px}
+.dots{display:flex;gap:8px} .dots i{width:30px;height:30px;border-radius:50%;background:#ab47bc}
+.sylrow{display:flex;gap:8px;width:100%;justify-content:center} .sylrow span{background:#ab47bc;color:#fff;border-radius:14px;padding:6px 14px;font-weight:900;font-size:24px;animation:pop .3s}
+@keyframes pop{from{transform:scale(0)}}
+.sound-badge{font-size:48px;font-weight:900;background:#8e24aa;color:#fff;border-radius:24px;padding:10px 30px}
+.word{font-size:56px;font-weight:900;background:#fff;border-radius:20px;padding:8px 30px;letter-spacing:2px}
+.model{display:flex;gap:6px;font-size:54px;background:#fff;border:4px solid #00897b;border-radius:20px;padding:8px 18px}
+.combo{display:flex;gap:4px;font-size:42px}
+.scene{position:relative;width:150px;height:130px} .scene .chair{position:absolute;left:30%;top:34%;font-size:56px} .scene .who{position:absolute;font-size:40px}
+.balloon{display:block}
+small{font-size:15px;color:var(--muted);font-weight:700}
+/* match */
+.match{display:flex;gap:40px} .match .col{display:flex;flex-direction:column;gap:12px} .opt.sm{min-height:86px;min-width:120px}
+/* sudoku */
+.sudoku{display:grid;gap:6px;background:#8d6e63;padding:8px;border-radius:18px;width:min(86vw,420px)}
+.sudoku .cell{aspect-ratio:1;border:0;border-radius:10px;background:#fff8e1;font-size:clamp(34px,6vw,54px);font-family:"Noto Color Emoji",sans-serif}
+.sudoku .cell.given{background:#ffe0b2} .sudoku .cell.shade{background:#e3f2fd} .sudoku .cell.shade.given{background:#bbdefb}
+.sudoku .cell.sel{box-shadow:inset 0 0 0 5px #42a5f5} .sudoku .cell.placed{background:#c8e6c9;animation:pop .3s} .sudoku .cell.wrong{animation:shake .45s;background:#ffcdd2}
+.sudoku.n4{gap:4px}
+.palette{display:flex;gap:14px} .opt.pal{min-height:90px;width:90px;font-size:50px}
+/* trace */
+.trace{display:flex;flex-direction:column;align-items:center;gap:12px} .trace canvas{width:min(78vw,52vh,420px);aspect-ratio:1;background:#fffdf5;border-radius:26px;box-shadow:0 6px 0 rgba(0,0,0,.12);touch-action:none}
+/* findall / diff */
+.findhead{display:flex;align-items:center;gap:12px;font-weight:900;font-size:20px} .found{display:flex;gap:6px} .found i{width:26px;height:26px;border-radius:50%;border:3px solid #00897b} .found i.on{background:#00897b}
+.scene-big{position:relative;width:min(94vw,760px);height:min(58vh,520px);background:linear-gradient(#e8f5e9,#c5e1a5);border-radius:26px;overflow:hidden}
+.hid{position:absolute;border:0;background:none;padding:4px;font-family:"Noto Color Emoji",sans-serif;line-height:1}
+.hid.got{filter:drop-shadow(0 0 8px #00e676);opacity:.55} .hid.wrong{animation:shake .4s}
+.diff{display:flex;gap:16px;flex-wrap:wrap;justify-content:center} .panel{display:grid;gap:6px;background:#fff;border-radius:20px;padding:10px;border:4px solid #b2dfdb}
+.dcell{width:clamp(56px,9vw,86px);aspect-ratio:1;border:0;background:#f1f8e9;border-radius:12px;font-size:clamp(30px,5vw,48px);font-family:"Noto Color Emoji",sans-serif}
+.dcell.got{box-shadow:0 0 0 4px #e53935;border-radius:50%} .dcell.wrong{animation:shake .4s}
+/* jogos */
+.gamewrap{display:flex;justify-content:center;width:100%}
+.memory{display:grid;gap:12px;grid-template-columns:repeat(3,1fr)} .memory.c4{grid-template-columns:repeat(4,1fr)}
+.card{width:clamp(80px,13vw,120px);aspect-ratio:3/4;border:0;border-radius:18px;background:#66bb6a;font-size:44px;position:relative;box-shadow:0 6px 0 rgba(0,0,0,.18);font-family:"Noto Color Emoji",sans-serif}
+.card .face{display:none} .card.up{background:#fff} .card.up .face{display:block} .card.up .back{display:none} .card.done{background:#c8e6c9}
+.snake{display:flex;flex-direction:column;align-items:center;gap:8px} .snake canvas{width:min(92vw,560px);border-radius:18px;touch-action:none} .score{font-size:24px;font-weight:900}
+.pad{display:grid;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,64px);gap:6px} .pad button{border:0;border-radius:16px;background:#fff;font-size:32px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.pad [data-d=up]{grid-column:2} .pad [data-d=left]{grid-column:1;grid-row:2} .pad [data-d=down]{grid-column:2;grid-row:2} .pad [data-d=right]{grid-column:3;grid-row:2}
+/* intro */
+.introcards{flex:1;display:flex;flex-wrap:wrap;gap:16px;align-content:center;justify-content:center;padding:16px;overflow:auto}
+.icard{position:relative;border:0;background:#fff;border-radius:var(--r);min-width:140px;min-height:140px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.icard.seen{box-shadow:0 0 0 4px #81c784}
+.intro .btn.go{margin:0 auto 26px}
+.mini-sud{display:grid;grid-template-columns:repeat(3,48px);gap:4px;font-size:34px;background:#8d6e63;padding:6px;border-radius:12px} .mini-sud span{background:#fff8e1;border-radius:8px;text-align:center}
+/* feedback, legendas */
+.fb{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.5);opacity:0;pointer-events:none;background:#fff;border-radius:30px;padding:18px 30px;display:flex;flex-direction:column;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:20}
+.fb .emo{font-size:60px} .fb b{font-size:28px}
+.fb.show{animation:fb 1.3s ease forwards}
+@keyframes fb{15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.95)}}
+.subtitle{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(38,50,56,.85);color:#fff;border-radius:16px;padding:8px 16px;font-size:16px;max-width:90%;opacity:0;transition:opacity .3s;pointer-events:none;z-index:7}
+.subtitle.show{opacity:1}
+.mapscreen .subtitle{bottom:96px}
+.intro .subtitle{bottom:auto;top:84px}
+.track{padding-bottom:140px}
+.burst{font-size:110px;animation:spin 1.2s ease}
+@keyframes spin{from{transform:scale(0) rotate(-180deg)}}
+.toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,40px);background:#263238;color:#fff;padding:12px 20px;border-radius:14px;opacity:0;transition:.3s;z-index:100;max-width:90%}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:50;padding:16px}
+.modal{background:#fff;border-radius:26px;padding:22px;max-width:560px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.modal.reward .opts{margin:14px auto}
+.pinbox{max-width:340px} .pindots{display:flex;gap:14px;justify-content:center;margin:12px} .pindots i{width:20px;height:20px;border-radius:50%;border:3px solid #455a64} .pindots i.on{background:#455a64}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px} .pinpad button{height:64px;border:0;border-radius:16px;background:#eceff1;font-size:26px;font-weight:800}
+/* configuração / perfis */
+.setup{background:linear-gradient(#c8f08f,#8bc34a);align-items:center;justify-content:center;overflow:auto;padding:20px}
+.card{background:#fff;border-radius:26px;padding:24px;max-width:640px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.15);display:flex;flex-direction:column;gap:12px}
+.card label{display:flex;flex-direction:column;gap:4px;font-weight:700}
+input,select{font:inherit;font-size:17px;padding:8px 10px;border:2px solid #cfd8dc;border-radius:12px;background:#fff}
+input[type=number]{width:80px} input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+.avatars,.themes{display:flex;flex-wrap:wrap;gap:8px} .av{font-size:34px;border:3px solid transparent;background:#f5f5f5;border-radius:16px;width:60px;height:60px}
+.av.on,.th.on{border-color:var(--go);background:#e8f5e9} .th{border:3px solid transparent;background:#f5f5f5;border-radius:16px;padding:8px 12px;font-weight:700;display:flex;align-items:center;gap:6px} .th span{font-size:26px}
+.who h1{margin-bottom:20px} .profiles{display:flex;gap:20px;flex-wrap:wrap;justify-content:center} .prof{border:0;background:#fff;border-radius:26px;padding:20px 30px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:22px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.voicestatus{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:6px;text-align:left;font-size:14px} .voicestatus .bad{color:#bf360c}
+/* pais */
+.parents{background:#f5f7f8;user-select:text;-webkit-user-select:text}
+.pbar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#37474f;color:#fff}
+.ptabs{display:flex;gap:4px;padding:8px;overflow-x:auto;background:#eceff1} .ptabs button{border:0;background:transparent;border-radius:10px;padding:10px 14px;font-weight:700;white-space:nowrap} .ptabs button.on{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.pbody{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.cards{display:flex;flex-direction:column;gap:12px}
+.pcard{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 2px 6px rgba(0,0,0,.06)} .pcard h3{margin:.1em 0 .4em} .pcard.ok{border-left:6px solid #43a047} .pcard.warn{border-left:6px solid #ffa000} .pcard.danger{border-left:6px solid #e53935}
+.sugg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #eceff1} .sugg span{flex:1;min-width:200px}
+details.comp{background:#fff;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,.06)} details.comp summary{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:18px;cursor:pointer} details.comp summary b{flex:1}
+.subs{padding:0 16px 12px;display:flex;flex-direction:column;gap:8px}
+.subrow{display:grid;grid-template-columns:1.6fr repeat(3,auto) auto;gap:10px;align-items:center;padding:8px;border-radius:12px;background:#fafafa} .subrow.off{opacity:.55} .subrow label{font-size:12px;font-weight:700;display:flex;flex-direction:column}
+@media (max-width:800px){.subrow{grid-template-columns:1fr 1fr}}
+.alert{background:#fff8e1;border:2px solid #ffca28;border-radius:12px;padding:8px 12px}
+.form{display:flex;flex-direction:column;gap:12px;max-width:760px} .form label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700} fieldset{border:2px solid #e0e0e0;border-radius:14px;display:flex;flex-direction:column;gap:8px}
+.tbl{border-collapse:collapse;width:100%;background:#fff;font-size:14px} .tbl td,.tbl th{border-bottom:1px solid #eceff1;padding:6px;text-align:left}
+.prow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rest{gap:18px}
+@media (max-height:620px){.opt{min-height:96px}.btn.icon{width:46px;height:46px;font-size:22px}}
+
+</style>
+</head>
+<body>
+<div id="app"><div class="screen center-col"><div class="burst">🦕</div><h2>A carregar…</h2></div></div>
+<script>
+/* Aventura do Afonso — utilitários */
+'use strict';
+const G = (window.G = window.G || {});
+
+G.U = {
+  rng(seed) {
+    let a = (seed >>> 0) || 0x9e3779b9;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  },
+  int(r, a, b) { return a + Math.floor(r() * (b - a + 1)); },
+  pick(r, arr) { return arr[Math.floor(r() * arr.length)]; },
+  shuffle(r, arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  },
+  sample(r, arr, n) { return G.U.shuffle(r, arr).slice(0, n); },
+  weighted(r, entries) { // entries: [[value, weight]]
+    const tot = entries.reduce((s, e) => s + Math.max(0, e[1]), 0);
+    if (tot <= 0) return entries.length ? entries[0][0] : null;
+    let x = r() * tot;
+    for (const [v, w] of entries) { if (w <= 0) continue; x -= w; if (x < 0) return v; }
+    return entries[entries.length - 1][0];
+  },
+  range(a, b) { const o = []; for (let i = a; i <= b; i++) o.push(i); return o; },
+  clamp(x, a, b) { return Math.max(a, Math.min(b, x)); },
+  uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); },
+  seed() { return (Math.random() * 2 ** 31) >>> 0; },
+  esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
+  clone(o) { return JSON.parse(JSON.stringify(o)); },
+  $(sel, root) { return (root || document).querySelector(sel); },
+  $$(sel, root) { return Array.from((root || document).querySelectorAll(sel)); },
+  sleep(ms) { return new Promise(r => setTimeout(r, ms)); },
+  todayISO() { const d = new Date(); return d.toISOString().slice(0, 10); },
+  fmtDate(ts) { if (!ts) return '—'; const d = new Date(ts); return d.toLocaleDateString('pt-PT') + ' ' + d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }); },
+  async hash(s) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('aventura:' + s));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  },
+  blobToB64(blob) {
+    return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
+  },
+  async b64ToBlob(dataUrl) { const r = await fetch(dataUrl); return r.blob(); },
+  pct(a, b) { return b ? Math.round((100 * a) / b) : 0; },
+};
+
+G.NUM_PT = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezasseis', 'dezassete', 'dezoito', 'dezanove', 'vinte'];
+G.NUM_EN = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+G.PT = (t) => ({ t, l: 'pt' });
+G.EN = (t) => ({ t, l: 'en' });
+
+/* Armazenamento local (IndexedDB), perfis, migrações e cópias de segurança */
+'use strict';
+(function () {
+  const DB_NAME = 'aventura-afonso';
+  const DB_VER = 1;
+  const SCHEMA = 1; // versão do esquema do perfil
+  let db = null;
+
+  function open() {
+    return new Promise((res, rej) => {
+      const rq = indexedDB.open(DB_NAME, DB_VER);
+      rq.onupgradeneeded = () => {
+        const d = rq.result;
+        if (!d.objectStoreNames.contains('app')) d.createObjectStore('app');
+        if (!d.objectStoreNames.contains('profiles')) d.createObjectStore('profiles', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('media')) d.createObjectStore('media');
+        if (!d.objectStoreNames.contains('backups')) d.createObjectStore('backups', { keyPath: 'key' });
+      };
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => rej(rq.error);
+    });
+  }
+  function tx(stores, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = db.transaction(stores, mode);
+      let out;
+      t.oncomplete = () => res(out);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error || new Error('abort'));
+      out = fn(t);
+      if (out && typeof out.then === 'function') out.then(v => { out = v; });
+    });
+  }
+  function req(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+
+  // Migrações: cada função recebe o perfil na versão N e devolve na N+1.
+  const MIGRATIONS = {
+    // 1: p => { ...; return p; }   (exemplo para a próxima versão)
+  };
+
+  const Store = {
+    SCHEMA,
+    async init() {
+      db = await open();
+      try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { /* opcional */ }
+    },
+    async getApp() {
+      const t = db.transaction('app', 'readonly');
+      return (await req(t.objectStore('app').get('main'))) || { pinHash: null, activeProfile: null, created: Date.now() };
+    },
+    async saveApp(app) { await tx('app', 'readwrite', t => t.objectStore('app').put(app, 'main')); },
+    async listProfiles() {
+      const t = db.transaction('profiles', 'readonly');
+      const all = await req(t.objectStore('profiles').getAll());
+      return all.sort((a, b) => a.createdAt - b.createdAt);
+    },
+    async rawProfile(id) {
+      const t = db.transaction('profiles', 'readonly');
+      return req(t.objectStore('profiles').get(id));
+    },
+    // Carrega e migra de forma transacional, com cópia de segurança anterior.
+    async loadProfile(id, opts = {}) {
+      let p = await Store.rawProfile(id);
+      if (!p) return null;
+      if ((p.schema || 0) < SCHEMA || opts.forceMigrate) {
+        const backupKey = 'pre-migr:' + id + ':' + Date.now();
+        await tx('backups', 'readwrite', t => t.objectStore('backups').put({ key: backupKey, profileId: id, ts: Date.now(), schema: p.schema, data: G.U.clone(p) }));
+        try {
+          let cur = G.U.clone(p);
+          for (let v = cur.schema || 0; v < SCHEMA; v++) {
+            if (MIGRATIONS[v]) cur = MIGRATIONS[v](cur);
+            cur.schema = v + 1;
+          }
+          if (opts.simulateFailure) throw new Error('Falha simulada de migração');
+          G.Profile.ensureDefaults(cur);
+          await Store.saveProfile(cur);
+          p = cur;
+        } catch (err) {
+          console.error('Migração falhou, a restaurar cópia', err);
+          const t = db.transaction('backups', 'readonly');
+          const b = await req(t.objectStore('backups').get(backupKey));
+          await tx('profiles', 'readwrite', t2 => t2.objectStore('profiles').put(b.data));
+          p = b.data;
+          p._migrationFailed = String(err && err.message || err);
+        }
+      }
+      G.Profile.ensureDefaults(p);
+      return p;
+    },
+    async saveProfile(p) {
+      p.updatedAt = Date.now();
+      const copy = JSON.parse(JSON.stringify(p, (k, v) => (k.startsWith('_') ? undefined : v)));
+      await tx('profiles', 'readwrite', t => t.objectStore('profiles').put(copy));
+    },
+    async deleteProfile(id) {
+      const keys = await Store.listMediaKeys(id);
+      await tx(['profiles', 'media'], 'readwrite', t => {
+        t.objectStore('profiles').delete(id);
+        keys.forEach(k => t.objectStore('media').delete(k));
+      });
+    },
+    async putMedia(pid, name, blob) { await tx('media', 'readwrite', t => t.objectStore('media').put(blob, pid + '|' + name)); },
+    async getMedia(pid, name) { const t = db.transaction('media', 'readonly'); return req(t.objectStore('media').get(pid + '|' + name)); },
+    async deleteMedia(pid, name) { await tx('media', 'readwrite', t => t.objectStore('media').delete(pid + '|' + name)); },
+    async listMediaKeys(pid) {
+      const t = db.transaction('media', 'readonly');
+      const keys = await req(t.objectStore('media').getAllKeys());
+      return keys.filter(k => String(k).startsWith(pid + '|'));
+    },
+    async listBackups() {
+      const t = db.transaction('backups', 'readonly');
+      return (await req(t.objectStore('backups').getAll())).map(b => ({ key: b.key, profileId: b.profileId, ts: b.ts, schema: b.schema }));
+    },
+    async exportProfile(id) {
+      const p = await Store.rawProfile(id);
+      const keys = await Store.listMediaKeys(id);
+      const media = [];
+      for (const k of keys) {
+        const name = String(k).split('|').slice(1).join('|');
+        const blob = await Store.getMedia(id, name);
+        if (blob) media.push({ name, type: blob.type, data: await G.U.blobToB64(blob) });
+      }
+      return { format: 'aventura-afonso-backup', exportedAt: Date.now(), schema: p.schema, catalog: G.Cat.version, profile: p, media };
+    },
+    async importProfile(obj, asNew) {
+      if (!obj || obj.format !== 'aventura-afonso-backup' || !obj.profile) throw new Error('Ficheiro de cópia de segurança inválido.');
+      const p = G.U.clone(obj.profile);
+      if (asNew) { p.id = 'p_' + G.U.uid(); p.name = p.name + ' (cópia)'; }
+      const existing = await Store.rawProfile(p.id);
+      if (existing) {
+        await tx('backups', 'readwrite', t => t.objectStore('backups').put({ key: 'pre-import:' + p.id + ':' + Date.now(), profileId: p.id, ts: Date.now(), schema: existing.schema, data: existing }));
+      }
+      await tx('profiles', 'readwrite', t => t.objectStore('profiles').put(p));
+      for (const m of obj.media || []) await Store.putMedia(p.id, m.name, await G.U.b64ToBlob(m.data));
+      return Store.loadProfile(p.id); // aplica migrações se a cópia for antiga
+    },
+  };
+  G.Store = Store;
+})();
+
+/* Áudio: voz pt-PT (nunca pt-BR), inglês en-GB/en-US, gravações e efeitos suaves */
+'use strict';
+(function () {
+  const synth = window.speechSynthesis;
+  let voices = [];
+  let token = 0;
+  let actx = null;
+  let currentAudio = null;
+
+  function norm(l) { return String(l || '').replace('_', '-').toLowerCase(); }
+  function loadVoices() { voices = synth ? synth.getVoices() : []; }
+  if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+
+  const A = {
+    opts: { variant: 'en-GB', allowOtherEnglish: true, voiceVol: 1, sfxVol: 0.5, rate: 0.9 },
+    onSubtitle: null, // callback(texto) para legendas
+    voices() { return voices; },
+    ptVoice() {
+      // Só aceita pt-PT. Nunca substitui por pt-BR.
+      const v = voices.filter(v => norm(v.lang) === 'pt-pt');
+      return v.find(x => x.localService) || v[0] || null;
+    },
+    enVoice() {
+      const want = norm(A.opts.variant);
+      let v = voices.filter(x => norm(x.lang) === want);
+      if (!v.length && A.opts.allowOtherEnglish) v = voices.filter(x => norm(x.lang).startsWith('en-'));
+      return v.find(x => x.localService) || v[0] || null;
+    },
+    status() {
+      const pt = A.ptVoice(), en = A.enVoice();
+      return {
+        supported: !!synth, pt: pt ? pt.name + ' (' + pt.lang + ')' : null,
+        en: en ? en.name + ' (' + en.lang + ')' : null,
+        enExact: !!(en && norm(en.lang) === norm(A.opts.variant)),
+        ptOffline: !!(pt && pt.localService), enOffline: !!(en && en.localService),
+        hasBR: voices.some(v => norm(v.lang) === 'pt-br'),
+      };
+    },
+    stop() {
+      token++;
+      if (synth) synth.cancel();
+      if (currentAudio) { try { currentAudio.pause(); } catch (e) { } currentAudio = null; }
+    },
+    // segs: [{t:'texto', l:'pt'|'en'} | {blob}]  → Promise resolvida no fim
+    async say(segs, opts = {}) {
+      if (!Array.isArray(segs)) segs = [segs];
+      if (!opts.queue) A.stop();
+      const my = token;
+      for (const s of segs) {
+        if (my !== token) return;
+        if (!s) continue;
+        if (s.blob) { await A.playBlob(s.blob, my); continue; }
+        if (s.rec) { // gravação validada (ex.: fonema isolado); se não existir, usa a alternativa
+          const blob = A.resolveRec ? await A.resolveRec(s.rec) : null;
+          if (my !== token) return;
+          if (blob) await A.playBlob(blob, my); else if (s.alt) for (const a of s.alt) { if (my !== token) return; await speakOne(a, my); }
+          continue;
+        }
+        if (s.pause) { await G.U.sleep(s.pause); continue; }
+        await speakOne(s, my);
+      }
+    },
+    playBlob(blob, my) {
+      return new Promise(res => {
+        try {
+          const url = URL.createObjectURL(blob);
+          const a = new Audio(url);
+          currentAudio = a;
+          a.volume = A.opts.voiceVol;
+          a.onended = a.onerror = () => { URL.revokeObjectURL(url); res(); };
+          a.play().catch(() => res());
+        } catch (e) { res(); }
+      });
+    },
+    sfx(kind) {
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = actx.currentTime;
+        const notes = kind === 'ok' ? [660, 880] : kind === 'win' ? [523, 659, 784, 1046] : kind === 'tap' ? [520] : [330, 300];
+        notes.forEach((f, i) => {
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.type = 'sine'; o.frequency.value = f;
+          const t0 = now + i * (kind === 'win' ? 0.12 : 0.09);
+          g.gain.setValueAtTime(0, t0);
+          g.gain.linearRampToValueAtTime(0.18 * A.opts.sfxVol, t0 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + (kind === 'tap' ? 0.12 : 0.35));
+          o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + 0.4);
+        });
+      } catch (e) { /* sem áudio */ }
+    },
+  };
+
+  function speakOne(seg, my) {
+    return new Promise(res => {
+      if (!synth) { res(); return; }
+      const isEn = seg.l === 'en';
+      const v = isEn ? A.enVoice() : A.ptVoice();
+      if (A.onSubtitle && !isEn) A.onSubtitle(seg.t);
+      if (!v) {
+        // Sem voz correta: não falar com outra variante (evita pt-BR). Mostra legenda.
+        if (A.onSubtitle) A.onSubtitle(seg.t);
+        setTimeout(res, 300 + seg.t.length * 40);
+        return;
+      }
+      const u = new SpeechSynthesisUtterance(seg.t);
+      u.voice = v; u.lang = v.lang;
+      u.rate = (seg.rate || (isEn ? 0.85 : A.opts.rate));
+      u.pitch = 1.05;
+      u.volume = A.opts.voiceVol;
+      let done = false;
+      const fin = () => { if (!done) { done = true; res(); } };
+      u.onend = fin; u.onerror = fin;
+      // segurança: alguns motores Android não disparam onend
+      setTimeout(fin, 1500 + seg.t.length * 120);
+      if (my !== token) { fin(); return; }
+      synth.speak(u);
+    });
+  }
+  G.Audio = A;
+})();
+
+/* Bancos de conteúdos (originais). Palavras pt-PT a validar com a terapeuta antes de uso terapêutico. */
+'use strict';
+(function () {
+  // id, emoji, sílabas, som inicial (código fonético simples; null = vogal/evitar), rima, sons presentes, grupo consonântico inicial
+  const W = (id, e, syl, ini, rime, snd, cl) => ({ id, e, syl, ini, rime: rime || null, snd: snd || [], cl: !!cl });
+  G.WORDS = [
+    W('gato', '🐱', ['ga', 'to'], 'g', 'ato'), W('pato', '🦆', ['pa', 'to'], 'p', 'ato'), W('rato', '🐭', ['ra', 'to'], 'R', 'ato'),
+    W('sapato', '👞', ['sa', 'pa', 'to'], 's', 'ato'), W('prato', '🍽️', ['pra', 'to'], 'p', 'ato', [], true),
+    W('bola', '⚽', ['bo', 'la'], 'b'), W('mala', '🧳', ['ma', 'la'], 'm'), W('macaco', '🐒', ['ma', 'ca', 'co'], 'm'),
+    W('mota', '🏍️', ['mo', 'ta'], 'm', 'ota'), W('maçã', '🍎', ['ma', 'çã'], 'm'), W('lua', '🌙', ['lu', 'a'], 'l'),
+    W('leão', '🦁', ['le', 'ão'], 'l', 'ão'), W('limão', '🍋', ['li', 'mão'], 'l', 'ão'), W('mão', '✋', ['mão'], 'm', 'ão'),
+    W('pão', '🍞', ['pão'], 'p', 'ão'), W('cão', '🐶', ['cão'], 'k', 'ão'), W('avião', '✈️', ['a', 'vi', 'ão'], null, 'ão'),
+    W('balão', '🎈', ['ba', 'lão'], 'b', 'ão'), W('peixe', '🐟', ['pei', 'xe'], 'p', null, ['x']),
+    W('chave', '🔑', ['cha', 've'], 'x', null, ['x']), W('chapéu', '🎩', ['cha', 'péu'], 'x', null, ['x']),
+    W('caixa', '📦', ['cai', 'xa'], 'k', null, ['x']), W('abelha', '🐝', ['a', 'be', 'lha'], null, 'elha', ['lh']),
+    W('coelho', '🐰', ['co', 'e', 'lho'], 'k', null, ['lh']), W('ovelha', '🐑', ['o', 've', 'lha'], null, 'elha', ['lh']),
+    W('olho', '👁️', ['o', 'lho'], null, null, ['lh']), W('folha', '🍃', ['fo', 'lha'], 'f', null, ['lh']),
+    W('joaninha', '🐞', ['jo', 'a', 'ni', 'nha'], 'j', null, ['j', 'nh']), W('girafa', '🦒', ['gi', 'ra', 'fa'], 'j', null, ['j']),
+    W('queijo', '🧀', ['quei', 'jo'], 'k', null, ['j']), W('gelado', '🍦', ['ge', 'la', 'do'], 'j', 'ado', ['j']),
+    W('crocodilo', '🐊', ['cro', 'co', 'di', 'lo'], 'k', null, [], true), W('bolo', '🎂', ['bo', 'lo'], 'b'),
+    W('tartaruga', '🐢', ['tar', 'ta', 'ru', 'ga'], 't'), W('borboleta', '🦋', ['bor', 'bo', 'le', 'ta'], 'b'),
+    W('cavalo', '🐴', ['ca', 'va', 'lo'], 'k'), W('vaca', '🐄', ['va', 'ca'], 'v'), W('casa', '🏠', ['ca', 'sa'], 'k'),
+    W('carro', '🚗', ['car', 'ro'], 'k'), W('comboio', '🚂', ['com', 'boi', 'o'], 'k'), W('barco', '⛵', ['bar', 'co'], 'b'),
+    W('sol', '☀️', ['sol'], 's'), W('flor', '🌸', ['flor'], 'f', null, [], true), W('estrela', '⭐', ['es', 'tre', 'la'], null, 'ela', ['x']),
+    W('vela', '🕯️', ['ve', 'la'], 'v', 'ela'), W('banana', '🍌', ['ba', 'na', 'na'], 'b'), W('uva', '🍇', ['u', 'va'], null),
+    W('pera', '🍐', ['pe', 'ra'], 'p'), W('morango', '🍓', ['mo', 'ran', 'go'], 'm'), W('cenoura', '🥕', ['ce', 'nou', 'ra'], 's'),
+    W('ovo', '🥚', ['o', 'vo'], null), W('urso', '🐻', ['ur', 'so'], null), W('porco', '🐷', ['por', 'co'], 'p'),
+    W('dinossauro', '🦕', ['di', 'nos', 'sau', 'ro'], 'd'), W('elefante', '🐘', ['e', 'le', 'fan', 'te'], null),
+    W('sapo', '🐸', ['sa', 'po'], 's'), W('bota', '👢', ['bo', 'ta'], 'b', 'ota'), W('gota', '💧', ['go', 'ta'], 'g', 'ota'),
+    W('dado', '🎲', ['da', 'do'], 'd', 'ado'), W('sino', '🔔', ['si', 'no'], 's', 'ino'), W('menino', '👦', ['me', 'ni', 'no'], 'm', 'ino'),
+    W('cama', '🛏️', ['ca', 'ma'], 'k'), W('lápis', '✏️', ['lá', 'pis'], 'l', null, ['x']), W('leite', '🥛', ['lei', 'te'], 'l'),
+    W('fogo', '🔥', ['fo', 'go'], 'f'), W('sumo', '🧃', ['su', 'mo'], 's'), W('árvore', '🌳', ['ár', 'vo', 're'], null),
+    W('nuvem', '☁️', ['nu', 'vem'], 'n'), W('neve', '❄️', ['ne', 've'], 'n'), W('dente', '🦷', ['den', 'te'], 'd'),
+    W('pipoca', '🍿', ['pi', 'po', 'ca'], 'p'), W('tomate', '🍅', ['to', 'ma', 'te'], 't'), W('telefone', '📞', ['te', 'le', 'fo', 'ne'], 't'),
+    W('bicicleta', '🚲', ['bi', 'ci', 'cle', 'ta'], 'b'), W('autocarro', '🚌', ['au', 'to', 'car', 'ro'], null),
+    W('helicóptero', '🚁', ['he', 'li', 'cóp', 'te', 'ro'], null),
+  ];
+  G.WORD = Object.fromEntries(G.WORDS.map(w => [w.id, w]));
+
+  // Pares mínimos (discriminação auditiva) — ativar só com indicação da terapeuta
+  G.MIN_PAIRS = [['pato', 'gato'], ['mão', 'pão'], ['cão', 'pão'], ['bota', 'gota'], ['mota', 'bota'], ['vela', 'estrela'], ['sapo', 'sapato'], ['bolo', 'bola'], ['pato', 'rato'], ['dado', 'gelado']];
+
+  // Sons-alvo: grafema(s) e som. X representa vários sons; aqui o alvo é o som de "chave"/"peixe".
+  G.TARGET_SOUNDS = {
+    lh: { name: 'Som LH', ex: 'olho', exWords: ['olho', 'abelha', 'coelho'], close: ['nh', 'l'], tell: 'o som que se escreve com L e H, como em olho' },
+    j: { name: 'Som J (como em girafa)', ex: 'girafa', exWords: ['girafa', 'queijo', 'joaninha'], close: ['x'], tell: 'o som de jóta, como em girafa e queijo' },
+    x: { name: 'Som X/CH (como em chave)', ex: 'chave', exWords: ['chave', 'peixe', 'caixa'], close: ['j'], tell: 'o som de chave e peixe, chiu' },
+  };
+
+  // Inglês (compreensão oral) — palavra, emoji, tradução pt
+  const E = (en, e, pt) => ({ en, e, pt });
+  G.EN_VOCAB = {
+    animais: [E('dog', '🐶', 'cão'), E('cat', '🐱', 'gato'), E('cow', '🐄', 'vaca'), E('horse', '🐴', 'cavalo'), E('pig', '🐷', 'porco'), E('duck', '🦆', 'pato'), E('sheep', '🐑', 'ovelha'), E('lion', '🦁', 'leão'), E('elephant', '🐘', 'elefante'), E('monkey', '🐒', 'macaco'), E('fish', '🐟', 'peixe'), E('bird', '🐦', 'pássaro')],
+    alimentos: [E('apple', '🍎', 'maçã'), E('banana', '🍌', 'banana'), E('bread', '🍞', 'pão'), E('milk', '🥛', 'leite'), E('egg', '🥚', 'ovo'), E('cheese', '🧀', 'queijo'), E('grapes', '🍇', 'uvas'), E('carrot', '🥕', 'cenoura'), E('strawberry', '🍓', 'morango'), E('cake', '🎂', 'bolo')],
+    transportes: [E('car', '🚗', 'carro'), E('bus', '🚌', 'autocarro'), E('train', '🚂', 'comboio'), E('plane', '✈️', 'avião'), E('boat', '⛵', 'barco'), E('bike', '🚲', 'bicicleta'), E('helicopter', '🚁', 'helicóptero')],
+    corpo: [E('hand', '✋', 'mão'), E('eye', '👁️', 'olho'), E('nose', '👃', 'nariz'), E('ear', '👂', 'orelha'), E('mouth', '👄', 'boca'), E('foot', '🦶', 'pé')],
+    brinquedos: [E('ball', '⚽', 'bola'), E('teddy bear', '🧸', 'urso de peluche'), E('robot', '🤖', 'robô'), E('kite', '🪁', 'papagaio de papel'), E('balloon', '🎈', 'balão')],
+    familia: [E('mum', '👩', 'mãe'), E('dad', '👨', 'pai'), E('baby', '👶', 'bebé'), E('grandma', '👵', 'avó'), E('grandpa', '👴', 'avô')],
+    roupa: [E('hat', '👒', 'chapéu'), E('shoe', '👟', 'sapatilha'), E('socks', '🧦', 'meias'), E('T-shirt', '👕', 't-shirt'), E('dress', '👗', 'vestido'), E('coat', '🧥', 'casaco')],
+    emocoes: [E('happy', '😀', 'contente'), E('sad', '😢', 'triste'), E('angry', '😠', 'zangado'), E('scared', '😨', 'assustado'), E('tired', '😴', 'cansado'), E('surprised', '😮', 'surpreendido')],
+  };
+  G.EN_COLORS = [
+    { en: 'red', pt: 'vermelho', c: '#e53935' }, { en: 'blue', pt: 'azul', c: '#1e88e5' }, { en: 'yellow', pt: 'amarelo', c: '#fdd835' }, { en: 'green', pt: 'verde', c: '#43a047' },
+    { en: 'orange', pt: 'laranja', c: '#fb8c00' }, { en: 'purple', pt: 'roxo', c: '#8e24aa' }, { en: 'pink', pt: 'cor-de-rosa', c: '#f06292' }, { en: 'brown', pt: 'castanho', c: '#795548' },
+    { en: 'black', pt: 'preto', c: '#263238' }, { en: 'white', pt: 'branco', c: '#ffffff' },
+  ];
+
+  G.LETTER_NAMES = { A: 'á', B: 'bê', C: 'cê', D: 'dê', E: 'é', F: 'éfe', G: 'guê', H: 'agá', I: 'i', J: 'jóta', K: 'capa', L: 'éle', M: 'éme', N: 'éne', O: 'ó', P: 'pê', Q: 'quê', R: 'érre', S: 'ésse', T: 'tê', U: 'u', V: 'vê', W: 'dâblio', X: 'xis', Y: 'ípsilon', Z: 'zê' };
+
+  G.EMOJI_COUNT = ['🦕', '🍎', '🐞', '⭐', '🌸', '🐟', '🎈', '🚗', '🐥', '🍓', '🦖', '🥚'];
+  // pares subtis para perceção visual
+  G.SUBTLE = [['🍎', '🍏'], ['🐶', '🐕'], ['😀', '😃'], ['⭐', '🌟'], ['🌸', '🌼'], ['🚗', '🚙'], ['🐱', '🐈'], ['🦕', '🦖'], ['🌳', '🌲'], ['🐟', '🐠'], ['🍊', '🍋'], ['🐭', '🐹']];
+  G.CATEGORIES = {
+    frutos: ['🍎', '🍌', '🍇', '🍓', '🍐', '🍊', '🍉', '🍒'],
+    animais: ['🐶', '🐱', '🐰', '🐻', '🐷', '🐮', '🐸', '🐵'],
+    veiculos: ['🚗', '🚌', '🚂', '✈️', '⛵', '🚲', '🚜', '🚒'],
+    dinos: ['🦕', '🦖', '🥚', '🌋', '🦴', '🌴'],
+    roupa: ['👕', '👗', '🧦', '👟', '🧥', '👒'],
+  };
+})();
+
+/* Catálogo: competências, subcompetências, geradores parametrizados e introduções.
+   Cada gerador devolve uma tarefa serializável (guardada no nível em curso). */
+'use strict';
+(function () {
+  const U = G.U, PT = G.PT, EN = G.EN;
+
+  // ---------- construtores de HTML ----------
+  const emo = (e, cls = '') => `<span class="emo ${cls}">${e}</span>`;
+  const numH = n => `<span class="num">${n}</span>`;
+  function grp(e, n, cls = '', crossFrom = 99) {
+    let s = `<div class="grp ${cls}">`;
+    for (let i = 0; i < n; i++) s += `<span class="it${i >= crossFrom ? ' x' : ''}" data-i="${i}">${e}</span>`;
+    return s + '</div>';
+  }
+  function balloon(c, size = 64) {
+    const stroke = c === '#ffffff' ? '#9e9e9e' : 'rgba(0,0,0,.25)';
+    return `<svg class="balloon" viewBox="0 0 60 90" width="${size}" height="${size * 1.5}"><path d="M30 62 Q28 75 32 88" stroke="#888" stroke-width="1.5" fill="none"/><ellipse cx="30" cy="30" rx="22" ry="27" fill="${c}" stroke="${stroke}" stroke-width="2"/><path d="M27 57 L33 57 L30 62 Z" fill="${c}" stroke="${stroke}"/><ellipse cx="22" cy="20" rx="5" ry="8" fill="rgba(255,255,255,.45)"/></svg>`;
+  }
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const dots = n => `<div class="dots">${'<i></i>'.repeat(n)}</div>`;
+  const numOpt = v => ({ id: 'n' + v, html: numH(v), say: [PT(G.NUM_PT[v] || String(v))] });
+  function numOptions(r, ans, k, min, max) {
+    const set = new Set([ans]);
+    let guard = 0;
+    while (set.size < k && guard++ < 200) {
+      const d = U.int(r, -3, 3); const v = U.clamp(ans + d, min, max);
+      set.add(v);
+    }
+    for (let v = min; set.size < k && v <= max; v++) set.add(v);
+    return U.shuffle(r, [...set]).map(numOpt);
+  }
+  const wordOpt = w => ({ id: 'w_' + w.id, html: emo(w.e, 'big'), say: [PT(w.id)] });
+
+  function choice(o) { return Object.assign({ module: 'choice' }, o); }
+  function focusOf(ctx, prefix) { return (ctx.focus || []).filter(f => f.startsWith(prefix)); }
+
+  // ---------- MATEMÁTICA ----------
+  const mat = {};
+  mat.contagem = {
+    name: 'Contagem', maxTier: 3,
+    gen(r, t, ctx) {
+      const ranges = [[1, 5], [1, 10], [8, 20]];
+      const f = focusOf(ctx, 'mat.cont:');
+      let n = f.length ? +f[0].split(':')[1] : U.int(r, ...ranges[t - 1]);
+      const e = U.pick(r, G.EMOJI_COUNT);
+      return choice({
+        say: [PT('Quantos há? Conta e toca no número certo.')], text: 'Quantos há?',
+        stage: grp(e, n, n > 10 ? 'tens' : ''), options: numOptions(r, n, t === 1 ? 3 : 4, t === 3 ? 5 : 1, t === 1 ? 6 : 20),
+        answer: 'n' + n, items: ['mat.cont:' + n], explain: { count: true, after: [PT('São ' + G.NUM_PT[n] + '!')] },
+      });
+    },
+    intro: () => ({ title: 'Vamos contar!', say: [PT('Para contar, tocamos em cada um, só uma vez. Um, dois, três! O último número diz quantos são.')], cards: [1, 2, 3].map(n => ({ html: grp('🦕', n) + numH(n), say: [PT(G.NUM_PT[n])] })) }),
+    family: 'Contar degraus, frutas ao lanche ou carros da mesma cor no passeio.',
+  };
+  mat.comparacao = {
+    name: 'Comparação', maxTier: 3,
+    gen(r, t) {
+      const e = U.pick(r, G.EMOJI_COUNT);
+      if (t <= 2) {
+        let a, b; const max = t === 1 ? 5 : 10, gap = t === 1 ? 2 : 1;
+        do { a = U.int(r, 1, max); b = U.int(r, 1, max); } while (Math.abs(a - b) < gap);
+        const more = t === 1 ? true : r() < 0.5;
+        const ans = (more ? a > b : a < b) ? 'L' : 'R';
+        return choice({
+          say: [PT(more ? 'Onde há mais? Toca no grupo com mais.' : 'Onde há menos? Toca no grupo com menos.')], text: more ? 'Onde há mais?' : 'Onde há menos?',
+          stage: '', options: [{ id: 'L', html: grp(e, a, 'cmp') }, { id: 'R', html: grp(e, b, 'cmp') }], answer: ans,
+          items: ['mat.comp:' + (more ? 'mais' : 'menos')], wide: true,
+          explain: { say: [PT('Deste lado há ' + G.NUM_PT[a] + ' e do outro há ' + G.NUM_PT[b] + '.')] },
+        });
+      }
+      let a, b; do { a = U.int(r, 1, 20); b = U.int(r, 1, 20); } while (a === b);
+      const more = r() < 0.5; const ans = (more ? a > b : a < b) ? 'n' + a : 'n' + b;
+      return choice({
+        say: [PT(more ? 'Qual é o número maior?' : 'Qual é o número menor?')], text: more ? 'Qual é o maior?' : 'Qual é o menor?',
+        stage: '', options: [numOpt(a), numOpt(b)], answer: ans, items: ['mat.comp:num'],
+        explain: { say: [PT((more ? 'O maior é ' : 'O menor é ') + G.NUM_PT[+ans.slice(1)] + '.')] },
+      });
+    },
+    intro: () => ({ title: 'Mais e menos', say: [PT('Aqui há mais dinossauros. Ali há menos. Mais é o grupo maior!')], cards: [{ html: grp('🦕', 4), say: [PT('Quatro. Mais!')] }, { html: grp('🦕', 1), say: [PT('Um. Menos!')] }] }),
+    family: 'Comparar pilhas de peças de LEGO: qual tem mais? qual tem menos?',
+  };
+  function opTask(r, t, ctx, op) {
+    const pref = op === '+' ? 'mat.add:' : 'mat.sub:';
+    const f = focusOf(ctx, pref);
+    const max = [5, 10, 10, 20][t - 1];
+    let a, b;
+    if (f.length) { const m = f[0].slice(pref.length).split(/[+-]/); a = +m[0]; b = +m[1]; }
+    else if (op === '+') { do { a = U.int(r, 1, max - 1); b = U.int(r, 1, max - a); } while (a + b > max); }
+    else { a = U.int(r, 2, max); b = U.int(r, 1, a - 1); }
+    const res = op === '+' ? a + b : a - b;
+    const e = U.pick(r, G.EMOJI_COUNT);
+    const img = t <= 2;
+    const stage = img
+      ? (op === '+' ? `<div class="eq">${grp(e, a)}<b>+</b>${grp(e, b)}</div>` : `<div class="eq">${grp(e, a, '', a - b)}</div>`)
+      : `<div class="eq sym">${numH(a)}<b>${op === '+' ? '+' : '−'}</b>${numH(b)}<b>=</b>${numH('?')}</div>`;
+    const say = img
+      ? (op === '+' ? [PT('Temos ' + G.NUM_PT[a] + ' e mais ' + G.NUM_PT[b] + '. Quantos há ao todo?')] : [PT('Tínhamos ' + G.NUM_PT[a] + '. ' + cap(G.NUM_PT[b]) + (b === 1 ? ' foi embora' : ' foram embora') + '. Quantos ficaram?')])
+      : [PT('Quanto é ' + G.NUM_PT[a] + (op === '+' ? ' mais ' : ' menos ') + G.NUM_PT[b] + '?')];
+    return choice({
+      say, text: img ? (op === '+' ? 'Quantos há ao todo?' : 'Quantos ficaram?') : `${a} ${op === '+' ? '+' : '−'} ${b} = ?`,
+      stage, options: numOptions(r, res, t === 1 ? 3 : 4, 0, max), answer: 'n' + res,
+      items: [pref + a + op + b], explain: img ? { count: true, after: [PT('São ' + G.NUM_PT[res] + '!')] } : { say: [PT(G.NUM_PT[a] + (op === '+' ? ' mais ' : ' menos ') + G.NUM_PT[b] + ' dá ' + G.NUM_PT[res] + '.')], showFingers: res },
+    });
+  }
+  mat.adicao = {
+    name: 'Adição', maxTier: 4, gen: (r, t, c) => opTask(r, t, c, '+'),
+    intro: t => t <= 2 ? { title: 'Juntar', say: [PT('Somar é juntar! Dois dinossauros e mais um dinossauro… juntamos e contamos todos: três!')], cards: [{ html: `<div class="eq">${grp('🦕', 2)}<b>+</b>${grp('🦕', 1)}</div>`, say: [PT('Dois mais um, são três.')] }] }
+      : { title: 'O sinal +', say: [PT('Agora usamos números. O sinal mais quer dizer juntar.')], cards: [{ html: `<div class="eq sym">${numH(2)}<b>+</b>${numH(1)}<b>=</b>${numH(3)}</div>`, say: [PT('Dois mais um é igual a três.')] }] },
+    family: 'Ao pôr a mesa: dois garfos e mais um, quantos são?',
+  };
+  mat.subtracao = {
+    name: 'Subtração', maxTier: 4, gen: (r, t, c) => opTask(r, t, c, '-'),
+    intro: t => t <= 2 ? { title: 'Tirar', say: [PT('Subtrair é tirar! Tínhamos três balões, um voou. Contamos os que ficaram: dois!')], cards: [{ html: `<div class="eq">${grp('🎈', 3, '', 2)}</div>`, say: [PT('Três, tira um, ficam dois.')] }] }
+      : { title: 'O sinal −', say: [PT('O sinal menos quer dizer tirar.')], cards: [{ html: `<div class="eq sym">${numH(3)}<b>−</b>${numH(1)}<b>=</b>${numH(2)}</div>`, say: [PT('Três menos um é igual a dois.')] }] },
+    family: 'Com bolachas no lanche: tinhas quatro, comeste uma, quantas ficam?',
+  };
+  mat.multiplicacao = {
+    name: 'Multiplicação', maxTier: 2, defaultPrio: 0,
+    gen(r, t) {
+      const g = U.int(r, 2, t === 1 ? 3 : 5), k = t === 1 ? U.int(r, 2, 3) : U.pick(r, [2, 5, 10]);
+      const e = U.pick(r, G.EMOJI_COUNT);
+      const stage = t === 1 ? `<div class="eq">${U.range(1, g).map(() => grp(e, k, 'box')).join('')}</div>` : `<div class="eq sym">${numH(g)}<b>×</b>${numH(k)}<b>=</b>${numH('?')}</div>`;
+      return choice({
+        say: [PT(t === 1 ? 'Há ' + G.NUM_PT[g] + ' grupos com ' + G.NUM_PT[k] + ' em cada. Quantos são ao todo?' : 'Quanto é ' + G.NUM_PT[g] + ' vezes ' + G.NUM_PT[k] + '?')], text: 'Quantos são?',
+        stage, options: numOptions(r, g * k, 4, 1, 50), answer: 'n' + g * k, items: ['mat.mul:' + g + 'x' + k], explain: t === 1 ? { count: true } : { say: [PT(G.NUM_PT[g] + ' vezes ' + G.NUM_PT[k] + ' dá ' + (G.NUM_PT[g * k] || g * k) + '.')] },
+      });
+    },
+    intro: () => ({ title: 'Grupos iguais', say: [PT('Multiplicar é contar grupos iguais. Dois grupos de três: três, e mais três, seis!')], cards: [{ html: `<div class="eq">${grp('🍓', 3, 'box')}${grp('🍓', 3, 'box')}</div>`, say: [PT('Dois grupos de três são seis.')] }] }),
+    family: 'Contar pares de meias: cada par tem duas.',
+  };
+  mat.divisao = {
+    name: 'Divisão', maxTier: 1, defaultPrio: 0,
+    gen(r) {
+      const g = U.int(r, 2, 3), k = U.int(r, 1, 3), tot = g * k;
+      return choice({
+        say: [PT('Vamos dividir ' + G.NUM_PT[tot] + ' morangos por ' + G.NUM_PT[g] + ' pratos, de forma igual. Quantos fica em cada prato?')], text: 'Quantos em cada prato?',
+        stage: `<div class="eq">${grp('🍓', tot)}<b>→</b>${'🍽️'.repeat(g)}</div>`, options: numOptions(r, k, 3, 1, 6), answer: 'n' + k, items: ['mat.div:' + tot + '/' + g],
+        explain: { say: [PT('Damos um a cada prato, à vez. Cada prato fica com ' + G.NUM_PT[k] + '.')] },
+      });
+    },
+    intro: () => ({ title: 'Partilhar', say: [PT('Dividir é partilhar de forma igual: um para ti, um para mim!')], cards: [{ html: grp('🍪', 4), say: [PT('Quatro bolachas para dois: duas para cada um.')] }] }),
+    family: 'Partilhar fruta pelos pratos da família, um de cada vez.',
+  };
+
+  // ---------- LÓGICA ----------
+  const log = {};
+  const PAT_SETS = [['🔴', '🔵', '🟡', '🟢'], ['🍎', '🍌', '🍇', '🍓'], ['🦕', '🦖', '🥚', '🌴'], ['⭐', '🌙', '☀️', '☁️'], ['🐶', '🐱', '🐰', '🐻']];
+  log.padroes = {
+    name: 'Padrões', maxTier: 4,
+    gen(r, t, ctx) {
+      const types = [['AB'], ['AAB', 'ABB'], ['ABC', 'AABB'], ['AB', 'AAB', 'ABC', 'ABB']][t - 1];
+      const f = focusOf(ctx, 'log.pad:');
+      const type = f.length ? f[0].split(':')[1] : U.pick(r, types);
+      const syms = U.sample(r, U.pick(r, PAT_SETS), 4);
+      const unit = type.split('').map(ch => syms['ABC'.indexOf(ch)]);
+      const seq = []; while (seq.length < Math.max(7, unit.length * 3)) seq.push(...unit);
+      let shown, ans;
+      if (t < 4) { const L = Math.max(5, unit.length * 2 + 1); shown = seq.slice(0, L); ans = seq[L]; shown.push('?'); }
+      else { shown = seq.slice(0, unit.length * 3); const idx = U.int(r, 2, shown.length - 2); ans = shown[idx]; shown[idx] = '?'; }
+      const opts = U.shuffle(r, [...new Set([ans, ...syms.slice(0, 3)])]).slice(0, 3);
+      if (!opts.includes(ans)) opts[0] = ans;
+      return choice({
+        say: [PT(t < 4 ? 'Olha para o padrão. O que vem a seguir?' : 'Falta uma peça no padrão. Qual é?')], text: t < 4 ? 'O que vem a seguir?' : 'O que falta?',
+        stage: `<div class="pat">${shown.map(s => s === '?' ? '<span class="q">?</span>' : `<span class="it">${s}</span>`).join('')}</div>`,
+        options: U.shuffle(r, opts).map(s => ({ id: 's' + s, html: emo(s, 'big') })), answer: 's' + ans, items: ['log.pad:' + type],
+        explain: { say: [PT('O padrão repete-se sempre igual. Vamos ver com o dedo.')], highlightPattern: unit.length },
+      });
+    },
+    intro: () => ({ title: 'Padrões', say: [PT('Um padrão é uma coisa que se repete. Vermelho, azul, vermelho, azul… o que vem a seguir? Vermelho!')], cards: [{ html: `<div class="pat">${'<span class="it">🔴</span><span class="it">🔵</span>'.repeat(2)}<span class="it pulse">🔴</span></div>`, say: [PT('Vermelho, azul, vermelho, azul, vermelho!')] }] }),
+    family: 'Fazer colares de massa ou filas de LEGO com padrões: vermelho, azul, vermelho…',
+  };
+  log.sequencias = {
+    name: 'Sequências', maxTier: 3,
+    gen(r, t) {
+      if (t === 1) {
+        const e = U.pick(r, ['🦕', '🌳', '🐢', '🎈', '🍎']);
+        const sz = s => `<span class="it" style="font-size:${s}px">${e}</span>`;
+        return choice({
+          say: [PT('Cada um é maior do que o anterior. Qual vem a seguir?')], text: 'Qual vem a seguir?',
+          stage: `<div class="pat">${sz(28)}${sz(42)}${sz(58)}<span class="q">?</span></div>`,
+          options: U.shuffle(r, [{ id: 'big', html: sz(78) }, { id: 'small', html: sz(24) }, { id: 'mid', html: sz(42) }]), answer: 'big', items: ['log.seq:tamanho'],
+          explain: { say: [PT('Pequeno, médio, grande… e a seguir, ainda maior!')] },
+        });
+      }
+      const step = t === 2 ? 1 : U.pick(r, [2, -1]);
+      const start = step > 0 ? U.int(r, 1, t === 2 ? 5 : 6) : U.int(r, 6, 10);
+      const s = [0, 1, 2, 3].map(i => start + i * step); const ans = start + 4 * step;
+      return choice({
+        say: [PT('Que número vem a seguir?')], text: 'Que número vem a seguir?',
+        stage: `<div class="pat">${s.map(n => `<span class="it num">${n}</span>`).join('')}<span class="q">?</span></div>`,
+        options: numOptions(r, ans, 3, 0, 20), answer: 'n' + ans, items: ['log.seq:' + (step === 1 ? 'mais1' : step === 2 ? 'mais2' : 'menos1')],
+        explain: { say: [PT(s.map(n => G.NUM_PT[n]).join(', ') + ', ' + G.NUM_PT[ans] + '!')] },
+      });
+    },
+    intro: () => ({ title: 'Sequências', say: [PT('Numa sequência, as coisas seguem uma ordem. Pequeno, médio, grande!')], cards: [{ html: '<div class="pat"><span class="it" style="font-size:28px">🦕</span><span class="it" style="font-size:44px">🦕</span><span class="it" style="font-size:62px">🦕</span></div>', say: [PT('Pequeno, médio, grande.')] }] }),
+    family: 'Arrumar brinquedos do mais pequeno para o maior.',
+  };
+
+  // ---------- SUDOKU ----------
+  function solveCount(grid, n, box, limit = 2) {
+    let count = 0; const g = grid.map(r => r.slice());
+    function ok(r, c, v) {
+      for (let i = 0; i < n; i++) if (g[r][i] === v || g[i][c] === v) return false;
+      if (box) { const br = r - (r % box[0]), bc = c - (c % box[1]); for (let i = 0; i < box[0]; i++) for (let j = 0; j < box[1]; j++) if (g[br + i][bc + j] === v) return false; }
+      return true;
+    }
+    function rec(pos) {
+      if (count >= limit) return;
+      if (pos === n * n) { count++; return; }
+      const r = Math.floor(pos / n), c = pos % n;
+      if (g[r][c] !== null) { rec(pos + 1); return; }
+      for (let v = 0; v < n; v++) if (ok(r, c, v)) { g[r][c] = v; rec(pos + 1); g[r][c] = null; }
+    }
+    rec(0); return count;
+  }
+  G.sudokuSolveCount = solveCount;
+  const SUDOKU_SYMS = [['🦕', '🦖', '🥚', '🌴'], ['🐶', '🐱', '🐰', '🐻'], ['🍎', '🍌', '🍇', '🍓'], ['🔴', '🔵', '🟡', '🟢']];
+  const sud = {
+    grelha: {
+      name: 'Grelhas', maxTier: 5, tasks: 1,
+      gen(r, t) {
+        const n = t <= 2 ? 3 : 4; const box = n === 4 ? [2, 2] : null;
+        const holes = [2, 4, 5, 8, 10][t - 1];
+        let sol;
+        if (n === 3) { const base = [0, 1, 2]; sol = [0, 1, 2].map(i => base.map(j => (i + j) % 3)); }
+        else sol = [[0, 1, 2, 3], [2, 3, 0, 1], [1, 0, 3, 2], [3, 2, 1, 0]];
+        // permutações que preservam a validade
+        const perm = U.shuffle(r, U.range(0, n - 1)); sol = sol.map(row => row.map(v => perm[v]));
+        if (n === 3) { sol = U.shuffle(r, sol); const cp = U.shuffle(r, [0, 1, 2]); sol = sol.map(row => cp.map(c => row[c])); }
+        else {
+          const bands = U.shuffle(r, [0, 1]); const rows = []; bands.forEach(b => U.shuffle(r, [0, 1]).forEach(k => rows.push(sol[b * 2 + k]))); sol = rows;
+          const stacks = U.shuffle(r, [0, 1]); const cols = []; stacks.forEach(s => U.shuffle(r, [0, 1]).forEach(k => cols.push(s * 2 + k))); sol = sol.map(row => cols.map(c => row[c]));
+          if (r() < 0.5) sol = sol[0].map((_, c) => sol.map(row => row[c]));
+        }
+        const grid = sol.map(row => row.slice());
+        const cells = U.shuffle(r, U.range(0, n * n - 1)); let removed = 0;
+        for (const pos of cells) {
+          if (removed >= holes) break;
+          const rr = Math.floor(pos / n), cc = pos % n; const keep = grid[rr][cc];
+          grid[rr][cc] = null;
+          if (solveCount(grid, n, box) === 1) removed++; else grid[rr][cc] = keep;
+        }
+        const symbols = U.pick(r, SUDOKU_SYMS).slice(0, n);
+        return { module: 'sudoku', n, box, symbols, grid, sol, say: [PT(n === 3 ? 'Completa a grelha. Em cada linha e em cada coluna, cada figura aparece só uma vez.' : 'Completa a grelha. Cada figura aparece uma vez em cada linha, em cada coluna e em cada quadrado.')], text: 'Completa a grelha', items: ['sud.grelha:' + n + 'x' + n] };
+      },
+      intro: t => ({
+        title: t <= 2 ? 'O que é um sudoku?' : 'Sudoku com quadrados',
+        say: [PT(t <= 2 ? 'No sudoku, cada figura aparece só uma vez em cada linha, deitada, e em cada coluna, em pé. Se já lá está um dinossauro, não podemos pôr outro igual! Toca num espaço vazio e depois na figura.' : 'Agora a grelha é maior e tem quatro quadrados. Cada figura aparece uma vez em cada linha, em cada coluna, e também em cada quadrado.')],
+        cards: [{ html: '<div class="mini-sud"><span>🦕</span><span>🦖</span><span>🥚</span><span>🦖</span><span>🥚</span><span>🦕</span><span>🥚</span><span>🦕</span><span class="pulse">🦖</span></div>', say: [PT('Nesta linha já há dinossauro verde e ovo. Falta o dinossauro vermelho!')] }],
+      }),
+      family: 'Jogar ao "não pode repetir": pôr 3 brinquedos diferentes em cada fila de uma grelha no chão.',
+    },
+  };
+
+  // ---------- LETRAS ----------
+  const VOWELS = ['A', 'E', 'I', 'O', 'U'];
+  const CONS = ['B', 'C', 'D', 'F', 'G', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'V'];
+  const letOpt = (L, lower) => ({ id: 'L' + L, html: `<span class="let">${lower ? L.toLowerCase() : L}</span>`, say: [PT(G.LETTER_NAMES[L])] });
+  const firstLetter = w => w.id.normalize('NFD').replace(/[̀-ͯ]/g, '')[0].toUpperCase();
+  const let_ = {};
+  let_.reconhecimento = {
+    name: 'Reconhecer letras', maxTier: 3,
+    gen(r, t, ctx) {
+      const pool = t === 1 ? VOWELS : VOWELS.concat(CONS);
+      const f = focusOf(ctx, 'let.rec:'); const L = f.length ? f[0].split(':')[1] : U.pick(r, pool);
+      const opts = U.shuffle(r, [L, ...U.sample(r, pool.filter(x => x !== L), t === 1 ? 2 : 3)]);
+      return choice({ say: [PT('Toca na letra ' + G.LETTER_NAMES[L] + '.')], text: 'Toca na letra ' + (t === 3 ? L.toLowerCase() : L), stage: '', options: opts.map(x => letOpt(x, t === 3)), answer: 'L' + L, items: ['let.rec:' + L], explain: { say: [PT('Esta é a letra ' + G.LETTER_NAMES[L] + '.')] } });
+    },
+    intro: t => ({ title: 'As letras', say: [PT(t === 1 ? 'Estas são as vogais: á, é, i, ó, u. Toca em cada uma para ouvir o nome.' : 'Vamos conhecer mais letras. Toca para ouvir o nome de cada uma.')], cards: (t === 1 ? VOWELS : CONS.slice(0, 6)).map(L => ({ html: `<span class="let">${L}</span>`, say: [PT(G.LETTER_NAMES[L])] })) }),
+    family: 'Procurar letras nas embalagens do supermercado ou nas matrículas.',
+  };
+  let_.maiusculas = {
+    name: 'Maiúsculas e minúsculas', maxTier: 2, tasks: 1,
+    gen(r, t) {
+      const Ls = U.sample(r, t === 1 ? VOWELS : VOWELS.concat(CONS), t === 1 ? 3 : 4);
+      return { module: 'match', say: [PT('Liga cada letra grande à letra pequena igual. Toca numa e depois na outra.')], text: 'Liga a grande à pequena', left: U.shuffle(r, Ls).map(L => ({ id: L, html: `<span class="let">${L}</span>`, say: [PT(G.LETTER_NAMES[L])] })), right: U.shuffle(r, Ls).map(L => ({ id: L, html: `<span class="let">${L.toLowerCase()}</span>`, say: [PT(G.LETTER_NAMES[L])] })), items: Ls.map(L => 'let.maj:' + L) };
+    },
+    intro: () => ({ title: 'Grande e pequena', say: [PT('Cada letra tem duas formas: a grande, maiúscula, e a pequena, minúscula. É a mesma letra!')], cards: ['A', 'E', 'B'].map(L => ({ html: `<span class="let">${L} ${L.toLowerCase()}</span>`, say: [PT(G.LETTER_NAMES[L])] })) }),
+    family: 'Escrever o nome com letras grandes e pequenas e encontrar as iguais.',
+  };
+  let_.inicial = {
+    name: 'Letra inicial', maxTier: 2,
+    gen(r, t, ctx) {
+      const pool = G.WORDS.filter(w => !w.id.startsWith('h') && !w.id.startsWith('q'));
+      const f = focusOf(ctx, 'let.ini:');
+      const w = f.length && G.WORD[f[0].split(':')[1]] ? G.WORD[f[0].split(':')[1]] : U.pick(r, pool);
+      const L = firstLetter(w);
+      const opts = U.shuffle(r, [L, ...U.sample(r, VOWELS.concat(CONS).filter(x => x !== L), t === 1 ? 2 : 3)]);
+      return choice({ say: [PT('Com que letra começa ' + w.id + '?')], text: 'Com que letra começa?', stage: emo(w.e, 'huge'), stageSay: [PT(w.id)], options: opts.map(x => letOpt(x)), answer: 'L' + L, items: ['let.ini:' + w.id], explain: { say: [PT(w.id + ' começa com a letra ' + G.LETTER_NAMES[L] + '.')] } });
+    },
+    intro: () => ({ title: 'A primeira letra', say: [PT('Cada palavra começa com uma letra. Gato começa com guê. Bola começa com bê.')], cards: [{ html: emo('🐱', 'big') + '<span class="let">G</span>', say: [PT('gato, guê')] }, { html: emo('⚽', 'big') + '<span class="let">B</span>', say: [PT('bola, bê')] }] }),
+    family: 'Jogo do "Eu vejo uma coisa que começa por…".',
+  };
+  let_.tracado = {
+    name: 'Traçar letras', maxTier: 3, tasks: 2,
+    gen(r, t, ctx) {
+      const pool = t === 1 ? VOWELS : t === 2 ? ['L', 'T', 'F', 'H', 'M', 'N', 'V', 'P', 'B', 'D'] : VOWELS.concat(['l', 't', 'm', 'n', 'v', 'b', 'd']);
+      const f = focusOf(ctx, 'let.tr:');
+      const L = f.length ? f[0].split(':')[1] : U.pick(r, pool);
+      const lower = t === 3 && L === L.toUpperCase() && VOWELS.includes(L);
+      const ch = lower ? L.toLowerCase() : L;
+      return { module: 'trace', letter: ch, say: [PT('Com o dedo, desenha a letra ' + G.LETTER_NAMES[ch.toUpperCase()] + ' por cima do desenho.')], text: 'Desenha a letra', items: ['let.tr:' + L] };
+    },
+    intro: () => ({ title: 'Desenhar letras', say: [PT('Vamos desenhar letras com o dedo! Começa em cima e vai devagarinho por cima da letra clarinha.')], cards: [{ html: '<span class="let ghost">A</span>', say: [PT('á')] }] }),
+    family: 'Desenhar letras na areia, na farinha ou com o dedo nas costas uns dos outros.',
+  };
+
+  // ---------- CONSCIÊNCIA FONOLÓGICA ----------
+  const fon = {};
+  const CLOSE_INI = { p: ['b'], b: ['p'], t: ['d'], d: ['t'], k: ['g'], g: ['k'], f: ['v'], v: ['f'], s: ['x', 'j'], x: ['s', 'j'], j: ['x'] };
+  fon.som_inicial = {
+    name: 'Som inicial', maxTier: 2,
+    gen(r, t, ctx) {
+      const usable = G.WORDS.filter(w => w.ini && !w.cl && w.ini !== 'R');
+      const byIni = {}; usable.forEach(w => (byIni[w.ini] = byIni[w.ini] || []).push(w));
+      const codes = Object.keys(byIni).filter(c => byIni[c].length >= 2);
+      const f = focusOf(ctx, 'fon.ini:');
+      const code = f.length && codes.includes(f[0].split(':')[1]) ? f[0].split(':')[1] : U.pick(r, codes);
+      const [target, good] = U.sample(r, byIni[code], 2);
+      const avoid = t === 1 ? [code, ...(CLOSE_INI[code] || [])] : [code];
+      const others = U.sample(r, usable.filter(w => !avoid.includes(w.ini)), 10);
+      const dis = []; for (const w of others) { if (dis.length >= (t === 1 ? 2 : 3)) break; if (!dis.some(d => d.ini === w.ini)) dis.push(w); }
+      return choice({ say: [PT('Ouve:'), PT(target.id), PT('Qual começa com o mesmo som?')], text: 'Qual começa pelo mesmo som?', stage: emo(target.e, 'huge'), stageSay: [PT(target.id)], options: U.shuffle(r, [good, ...dis]).map(wordOpt), answer: 'w_' + good.id, items: ['fon.ini:' + code], explain: { say: [PT(target.id + '… ' + good.id + '. Começam com o mesmo som!')] } });
+    },
+    intro: () => ({ title: 'O primeiro som', say: [PT('As palavras começam com um som. Ouve: mmmala, mmmota. Começam as duas com o mesmo som! Toca nas imagens para ouvir.')], cards: ['mala', 'mota', 'macaco'].map(id => ({ html: emo(G.WORD[id].e, 'big'), say: [PT(id)] })) }),
+    family: 'Jogo: dizer palavras que começam como o nome de cada pessoa da família.',
+  };
+  fon.rimas = {
+    name: 'Rimas', maxTier: 2,
+    gen(r, t, ctx) {
+      const fam = {}; G.WORDS.filter(w => w.rime).forEach(w => (fam[w.rime] = fam[w.rime] || []).push(w));
+      const rimes = Object.keys(fam).filter(k => fam[k].length >= 2);
+      const f = focusOf(ctx, 'fon.rima:');
+      const rime = f.length && rimes.includes(f[0].split(':')[1]) ? f[0].split(':')[1] : U.pick(r, rimes);
+      const [target, good] = U.sample(r, fam[rime], 2);
+      const dis = U.sample(r, G.WORDS.filter(w => w.rime !== rime && !w.id.endsWith(rime)), t === 1 ? 2 : 3);
+      return choice({ say: [PT('Ouve:'), PT(target.id), PT('Qual rima com ' + target.id + '?')], text: 'Qual rima?', stage: emo(target.e, 'huge'), stageSay: [PT(target.id)], options: U.shuffle(r, [good, ...dis]).map(wordOpt), answer: 'w_' + good.id, items: ['fon.rima:' + rime], explain: { say: [PT(target.id + ', ' + good.id + '. Acabam com o mesmo som. Rimam!')] } });
+    },
+    intro: () => ({ title: 'Rimas', say: [PT('Duas palavras rimam quando acabam com o mesmo som. Gato, pato, rato! Toca para ouvir.')], cards: ['gato', 'pato', 'rato'].map(id => ({ html: emo(G.WORD[id].e, 'big'), say: [PT(id)] })) }),
+    family: 'Inventar rimas no carro: pão, mão, cão…',
+  };
+  fon.silabas = {
+    name: 'Sílabas', maxTier: 3,
+    gen(r, t, ctx) {
+      const maxS = [3, 4, 5][t - 1];
+      const f = focusOf(ctx, 'fon.sil:');
+      const w = f.length && G.WORD[f[0].split(':')[1]] ? G.WORD[f[0].split(':')[1]] : U.pick(r, G.WORDS.filter(x => x.syl.length <= maxS && (t < 3 || x.syl.length >= 2)));
+      const n = w.syl.length;
+      const opts = t === 1 ? [1, 2, 3] : t === 2 ? [1, 2, 3, 4] : [2, 3, 4, 5];
+      return choice({ say: [PT('Ouve:'), PT(w.id), PT('Quantos bocadinhos tem? Bate palmas e toca nas bolinhas certas.')], text: 'Quantos bocadinhos?', stage: emo(w.e, 'huge'), stageSay: [PT(w.id)], options: opts.map(k => ({ id: 's' + k, html: dots(k), say: [PT(G.NUM_PT[k])] })), answer: 's' + n, items: ['fon.sil:' + w.id], explain: { say: [PT(w.syl.join('… ') + '. ' + (n === 1 ? 'Um bocadinho!' : G.NUM_PT[n] + ' bocadinhos!'))], syl: w.syl } });
+    },
+    intro: () => ({ title: 'Bocadinhos das palavras', say: [PT('As palavras dividem-se em bocadinhos. Sa… pa… to! Três palmas! Toca para ouvir.')], cards: [{ html: emo('👞', 'big') + dots(3), say: [PT('sa… pa… to')] }, { html: emo('⚽', 'big') + dots(2), say: [PT('bo… la')] }, { html: emo('☀️', 'big') + dots(1), say: [PT('sol')] }] }),
+    family: 'Bater palmas aos bocadinhos dos nomes da família: A-fon-so!',
+  };
+  fon.discriminacao = {
+    name: 'Discriminação auditiva', maxTier: 2, defaultPrio: 0, therapist: true,
+    gen(r, t, ctx) {
+      const pair = U.pick(r, G.MIN_PAIRS); const target = U.pick(r, pair);
+      const opts = pair.map(id => G.WORD[id]);
+      if (t === 2) opts.push(U.pick(r, G.WORDS.filter(w => !pair.includes(w.id))));
+      return choice({ say: [PT('Ouve com atenção:'), PT(target), PT('Toca na imagem certa.')], text: 'Ouve e toca', stage: '', stageSay: [PT(target)], options: U.shuffle(r, opts).map(wordOpt), answer: 'w_' + target, items: ['fon.disc:' + pair.join('-')], explain: { say: [PT('Era ' + target + '. Ouve: ' + pair.join('… ') + '.')] } });
+    },
+    intro: () => ({ title: 'Ouvir com atenção', say: [PT('Algumas palavras são quase iguais! Pato e gato. Ouve bem o primeiro som.')], cards: ['pato', 'gato'].map(id => ({ html: emo(G.WORD[id].e, 'big'), say: [PT(id)] })) }),
+    family: 'Jogo do "quase igual": o adulto diz duas palavras e a criança diz se são iguais.',
+  };
+  function soundSub(key) {
+    const S = G.TARGET_SOUNDS[key];
+    return {
+      name: S.name, maxTier: 2, therapist: true, soundKey: key,
+      gen(r, t, ctx) {
+        const has = G.WORDS.filter(w => w.snd.includes(key));
+        const clean = G.WORDS.filter(w => !w.snd.includes(key) && !S.close.some(c => w.snd.includes(c)) && w.ini !== key);
+        const close = G.WORDS.filter(w => !w.snd.includes(key) && S.close.some(c => w.snd.includes(c)));
+        const f = focusOf(ctx, 'fon.' + key + ':');
+        const good = f.length && G.WORD[f[0].split(':')[1]] ? G.WORD[f[0].split(':')[1]] : U.pick(r, has);
+        const dis = t === 1 ? U.sample(r, clean, 2) : [...U.sample(r, close, 1), ...U.sample(r, clean, 2)];
+        return choice({
+          say: [PT('Ouve o som:'), { rec: 'som_' + key, alt: [PT(S.tell)] }, PT('Qual destas palavras tem este som? Toca no altifalante para ouvir cada uma.')], text: 'Qual tem o som?',
+          stage: `<div class="sound-badge">${key.toUpperCase()}</div>`, stageSay: [{ rec: 'som_' + key, alt: [PT(S.tell)] }],
+          options: U.shuffle(r, [good, ...dis]).map(wordOpt), answer: 'w_' + good.id, items: ['fon.' + key + ':' + good.id],
+          explain: { say: [PT('Ouve: ' + good.id + '. Tem o som!')] },
+        });
+      },
+      intro: () => ({ title: S.name, say: [PT('Vamos treinar um som especial. Ouve:'), { rec: 'som_' + key, alt: [PT(S.tell)] }, PT('Ouve-o nestas palavras. Toca em cada uma.')], cards: S.exWords.map(id => ({ html: emo(G.WORD[id].e, 'big'), say: [PT(id)] })) }),
+      family: 'Seguir os exercícios e palavras indicados pela terapeuta para o ' + S.name + '.',
+    };
+  }
+  fon.som_lh = soundSub('lh'); fon.som_j = soundSub('j'); fon.som_x = soundSub('x');
+  fon.repetir = {
+    name: 'Ouvir e repetir', maxTier: 1, defaultPrio: 1, therapist: true,
+    gen(r, t, ctx) {
+      const keys = (ctx.activeSounds && ctx.activeSounds.length) ? ctx.activeSounds : null;
+      const pool = keys ? G.WORDS.filter(w => keys.some(k => w.snd.includes(k))) : G.WORDS;
+      const w = U.pick(r, pool.length ? pool : G.WORDS);
+      return { module: 'repeat', word: w.id, e: w.e, say: [PT('Ouve e repete em voz alta:'), PT(w.id)], text: 'Ouve e repete', items: ['fon.rep:' + w.id], noScore: true };
+    },
+    intro: () => ({ title: 'Ouvir e repetir', say: [PT('Ouves a palavra e repetes em voz alta, devagarinho. Ninguém está a gravar, é só para treinar! Um adulto pode ajudar.')], cards: [] }),
+    family: 'Repetir em casa as palavras indicadas pela terapeuta, sem pressão.',
+  };
+
+  // ---------- INGLÊS ----------
+  const ing = {};
+  function vocabSub(cat, label) {
+    return {
+      name: label, maxTier: 2, isVocab: cat,
+      gen(r, t, ctx) {
+        const all = G.EN_VOCAB[cat]; const pool = t === 1 ? all.slice(0, 5) : all;
+        const f = focusOf(ctx, 'ing.w:');
+        const focusW = f.map(x => x.split(':')[1]).find(en => pool.some(p => p.en === en));
+        const w = focusW ? pool.find(p => p.en === focusW) : U.pick(r, pool);
+        const opts = U.shuffle(r, [w, ...U.sample(r, pool.filter(p => p !== w), t === 1 ? 2 : 3)]);
+        return choice({ say: [PT('Ouve e toca em:'), EN(w.en)], text: 'Ouve e toca', stage: '', stageSay: [EN(w.en)], options: opts.map(p => ({ id: 'e_' + p.en, html: emo(p.e, 'big'), say: [EN(p.en)] })), answer: 'e_' + w.en, items: ['ing.w:' + w.en], explain: { say: [EN(w.en), PT('quer dizer ' + w.pt + '.')] } });
+      },
+      intro: t => {
+        const all = G.EN_VOCAB[cat]; const words = t === 1 ? all.slice(0, 5) : all.slice(5);
+        return { title: 'New words!', say: [PT('Vamos aprender palavras em inglês. Toca em cada imagem para ouvir.')], cards: words.map(p => ({ html: emo(p.e, 'big') + `<small>${p.pt}</small>`, say: [EN(p.en), PT(p.pt)] })) };
+      },
+      family: 'Dizer em inglês os nomes de ' + label.toLowerCase() + ' que aparecem em livros ou na rua.',
+    };
+  }
+  ing.animais = vocabSub('animais', 'Animais'); ing.alimentos = vocabSub('alimentos', 'Alimentos'); ing.transportes = vocabSub('transportes', 'Transportes');
+  ing.corpo = vocabSub('corpo', 'Corpo'); ing.brinquedos = vocabSub('brinquedos', 'Brinquedos'); ing.familia = vocabSub('familia', 'Família'); ing.roupa = vocabSub('roupa', 'Roupa');
+  ing.cores = {
+    name: 'Cores', maxTier: 2,
+    gen(r, t, ctx) {
+      const pool = t === 1 ? G.EN_COLORS.slice(0, 4) : G.EN_COLORS;
+      const f = focusOf(ctx, 'ing.cor:'); const fc = f.length && pool.find(c => c.en === f[0].split(':')[1]);
+      const c = fc || U.pick(r, pool);
+      const opts = U.shuffle(r, [c, ...U.sample(r, pool.filter(x => x !== c), t === 1 ? 2 : 3)]);
+      const say = t === 1 ? [PT('Toca no balão'), EN(c.en)] : [EN('Find the ' + c.en + ' balloon')];
+      return choice({ say, text: 'Find the balloon', stage: '', stageSay: say.filter(s => s.l === 'en'), options: opts.map(x => ({ id: 'c_' + x.en, html: balloon(x.c), say: [EN(x.en)] })), answer: 'c_' + c.en, items: ['ing.cor:' + c.en], explain: { say: [EN(c.en), PT('é ' + c.pt + '.')] } });
+    },
+    intro: t => { const cs = t === 1 ? G.EN_COLORS.slice(0, 4) : G.EN_COLORS.slice(4); return { title: 'Colours!', say: [PT('Vamos aprender as cores em inglês. Toca em cada balão.')], cards: cs.map(c => ({ html: balloon(c.c, 44) + `<small>${c.pt}</small>`, say: [EN(c.en), PT(c.pt)] })) }; },
+    family: 'Jogo "I spy something red" em casa, apontando para objetos de cada cor.',
+  };
+  ing.numeros = {
+    name: 'Números', maxTier: 2,
+    gen(r, t, ctx) {
+      const max = t === 1 ? 5 : 10;
+      const f = focusOf(ctx, 'ing.num:'); const n = f.length ? +f[0].split(':')[1] : U.int(r, 1, max);
+      const e = t === 1 ? '🎈' : '⭐'; const noun = t === 1 ? (n === 1 ? 'balloon' : 'balloons') : (n === 1 ? 'star' : 'stars');
+      const set = new Set([n]); while (set.size < 3) set.add(U.int(r, 1, max));
+      const say = t === 1 ? [PT('Encontra'), EN(G.NUM_EN[n] + ' ' + noun)] : [EN('Find ' + G.NUM_EN[n] + ' ' + noun)];
+      return choice({ say, text: 'Find…', stage: '', stageSay: say.filter(s => s.l === 'en'), options: U.shuffle(r, [...set]).map(k => ({ id: 'k' + k, html: grp(e, k, 'small'), say: [EN(G.NUM_EN[k])] })), answer: 'k' + n, items: ['ing.num:' + n], wide: true, explain: { say: [EN(G.NUM_EN[n]), PT('quer dizer ' + G.NUM_PT[n] + '.')] } });
+    },
+    intro: t => ({ title: 'Numbers!', say: [PT('Vamos contar em inglês! Toca em cada número.')], cards: U.range(t === 1 ? 1 : 6, t === 1 ? 5 : 10).map(n => ({ html: numH(n), say: [EN(G.NUM_EN[n]), PT(G.NUM_PT[n])] })) }),
+    family: 'Contar em inglês os degraus da escada: one, two, three…',
+  };
+  ing.emocoes = {
+    name: 'Emoções', maxTier: 2,
+    gen(r, t, ctx) {
+      const pool = t === 1 ? G.EN_VOCAB.emocoes.slice(0, 4) : G.EN_VOCAB.emocoes;
+      const f = focusOf(ctx, 'ing.emo:'); const w = (f.length && pool.find(p => p.en === f[0].split(':')[1])) || U.pick(r, pool);
+      const opts = U.shuffle(r, [w, ...U.sample(r, pool.filter(p => p !== w), t === 1 ? 2 : 3)]);
+      const say = t === 1 ? [PT('Toca na cara'), EN(w.en)] : [EN('I am ' + w.en)];
+      return choice({ say, text: 'How do I feel?', stage: '', stageSay: say.filter(s => s.l === 'en'), options: opts.map(p => ({ id: 'e_' + p.en, html: emo(p.e, 'big'), say: [EN(p.en)] })), answer: 'e_' + w.en, items: ['ing.emo:' + w.en], explain: { say: [EN(w.en), PT('quer dizer ' + w.pt + '.')] } });
+    },
+    intro: t => { const ws = t === 1 ? G.EN_VOCAB.emocoes.slice(0, 4) : G.EN_VOCAB.emocoes.slice(4); return { title: 'Feelings', say: [PT('Como nos sentimos? Toca em cada cara para ouvir em inglês.')], cards: ws.map(p => ({ html: emo(p.e, 'big') + `<small>${p.pt}</small>`, say: [EN(p.en), PT(p.pt)] })) }; },
+    family: 'Ao deitar, dizer como se sentiu o dia em inglês: happy, tired…',
+  };
+  const POS = { on: { pt: 'em cima', css: 'top:2%;left:34%' }, under: { pt: 'debaixo', css: 'top:58%;left:34%' }, 'next to': { pt: 'ao lado', css: 'top:40%;left:68%' } };
+  const ANIMALS_PL = [['cat', 'cats', '🐱'], ['dog', 'dogs', '🐶'], ['duck', 'ducks', '🦆'], ['pig', 'pigs', '🐷'], ['bird', 'birds', '🐦']];
+  ing.compreensao = {
+    name: 'Compreensão oral', maxTier: 2,
+    gen(r, t, ctx) {
+      if (t === 1) {
+        const [a, b] = U.sample(r, ANIMALS_PL, 2); const n = U.int(r, 2, 4); const m = n === 2 ? 3 : n - 1;
+        const opts = [{ id: 'ok', html: grp(a[2], n, 'small') }, { id: 'n', html: grp(a[2], m, 'small') }, { id: 'a', html: grp(b[2], n, 'small') }];
+        const say = [EN('Find ' + G.NUM_EN[n] + ' ' + a[1])];
+        return choice({ say, text: 'Listen and find', stage: '', stageSay: say, options: U.shuffle(r, opts), answer: 'ok', items: ['ing.comp:num-animal'], wide: true, explain: { say: [EN(G.NUM_EN[n] + ' ' + a[1]), PT('quer dizer ' + G.NUM_PT[n] + ' ' + (G.EN_VOCAB.animais.find(x => x.en === a[0]) || { pt: '' }).pt + 's.')] } });
+      }
+      const a = U.pick(r, ANIMALS_PL); const rel = U.pick(r, Object.keys(POS));
+      const scene = k => `<div class="scene"><span class="chair">🪑</span><span class="who" style="${POS[k].css}">${a[2]}</span></div>`;
+      const say = [EN('The ' + a[0] + ' is ' + rel + ' the chair')];
+      return choice({ say, text: 'Listen and find', stage: '', stageSay: say, options: U.shuffle(r, Object.keys(POS)).map(k => ({ id: 'p_' + k, html: scene(k) })), answer: 'p_' + rel, items: ['ing.pos:' + rel], wide: true, explain: { say: [EN(rel), PT('quer dizer ' + POS[rel].pt + '.')] } });
+    },
+    intro: t => t === 1 ? { title: 'Listen!', say: [PT('Agora ouvimos frases em inglês. Find two cats quer dizer: encontra dois gatos.')], cards: [{ html: grp('🐱', 2, 'small'), say: [EN('two cats')] }] }
+      : { title: 'On, under, next to', say: [PT('On é em cima. Under é debaixo. Next to é ao lado. Toca para ouvir.')], cards: Object.keys(POS).map(k => ({ html: `<div class="scene"><span class="chair">🪑</span><span class="who" style="${POS[k].css}">🐱</span></div>`, say: [EN(k), PT(POS[k].pt)] })) },
+    family: 'Dar instruções simples em inglês durante uma brincadeira: "put the teddy on the chair".',
+  };
+  ing.palavras = {
+    name: 'Palavras escritas', maxTier: 1, reading: true,
+    gen(r) {
+      const pool = [].concat(G.EN_VOCAB.animais.slice(0, 6), G.EN_VOCAB.alimentos.slice(0, 4));
+      const w = U.pick(r, pool); const opts = U.shuffle(r, [w, ...U.sample(r, pool.filter(p => p !== w), 2)]);
+      return choice({ say: [PT('Lê a palavra e toca na imagem certa.')], text: 'Lê e toca', stage: `<div class="word">${w.en}</div>`, stageSay: [EN(w.en)], options: opts.map(p => ({ id: 'e_' + p.en, html: emo(p.e, 'big') })), answer: 'e_' + w.en, items: ['ing.read:' + w.en], explain: { say: [EN(w.en)] } });
+    },
+    intro: () => ({ title: 'Read!', say: [PT('Agora as palavras aparecem escritas. Toca para ouvir.')], cards: G.EN_VOCAB.animais.slice(0, 3).map(p => ({ html: `<div class="word">${p.en}</div>` + emo(p.e), say: [EN(p.en)] })) }),
+    family: 'Fazer cartões com palavras em inglês e o desenho correspondente.',
+  };
+
+  // ---------- PERCEÇÃO VISUAL ----------
+  const vis = {};
+  vis.intruso = {
+    name: 'Qual é diferente', maxTier: 4,
+    gen(r, t) {
+      const cats = Object.keys(G.CATEGORIES);
+      let items, odd, say;
+      if (t === 1 || t === 3 || t === 4) {
+        const n = t === 4 ? 9 : t === 3 ? 6 : 4;
+        let a, b;
+        if (t === 1) { const [c1, c2] = U.sample(r, cats, 2); a = U.pick(r, G.CATEGORIES[c1]); b = U.pick(r, G.CATEGORIES[c2]); }
+        else { const p = U.shuffle(r, U.pick(r, G.SUBTLE)); a = p[0]; b = p[1]; }
+        items = Array(n).fill(a); odd = U.int(r, 0, n - 1); items[odd] = b; say = 'Qual é diferente dos outros?';
+      } else {
+        const [c1, c2] = U.sample(r, cats, 2); items = U.sample(r, G.CATEGORIES[c1], 5); odd = U.int(r, 0, 5); items.splice(odd, 0, U.pick(r, G.CATEGORIES[c2])); say = 'Qual não pertence a este grupo?';
+      }
+      return choice({ say: [PT(say)], text: say, stage: '', options: items.map((e, i) => ({ id: 'i' + i, html: emo(e, 'big') })), answer: 'i' + odd, items: ['vis.int:' + t], grid: items.length > 6 ? 3 : 0, explain: { say: [PT(t === 2 ? 'Este é de outra família!' : 'Olha bem: este é diferente.')] } });
+    },
+    intro: () => ({ title: 'O intruso', say: [PT('Num grupo há um que não é igual aos outros. Procura-o com os olhos de detetive!')], cards: [{ html: '<div class="pat"><span class="it">🍎</span><span class="it">🍎</span><span class="it pulse">🚗</span><span class="it">🍎</span></div>', say: [PT('O carro é diferente!')] }] }),
+    family: 'Pôr na mesa três colheres e um garfo: qual é diferente?',
+  };
+  vis.iguais = {
+    name: 'Encontrar o igual', maxTier: 3,
+    gen(r, t) {
+      const pool = [].concat(...Object.values(G.CATEGORIES));
+      const len = t; const model = U.sample(r, pool, len);
+      const opts = [model.slice()];
+      if (t === 1) U.sample(r, pool.filter(x => x !== model[0]), 2).forEach(x => opts.push([x]));
+      else {
+        opts.push(model.slice().reverse().join() === model.join() ? [model[0], U.pick(r, pool)] : model.slice().reverse());
+        const ch = model.slice(); ch[U.int(r, 0, len - 1)] = U.pick(r, pool.filter(x => !model.includes(x))); opts.push(ch);
+        if (t === 3) { const sw = model.slice(); [sw[0], sw[1]] = [sw[1], sw[0]]; if (sw.join() !== model.join()) opts.push(sw); }
+      }
+      const uniq = []; opts.forEach(o => { if (!uniq.some(u => u.join() === o.join())) uniq.push(o); });
+      return choice({ say: [PT('Olha para o modelo. Encontra o que é igual.')], text: 'Encontra o igual', stage: `<div class="model">${model.map(e => `<span>${e}</span>`).join('')}</div>`, options: U.shuffle(r, uniq.map((o, i) => ({ id: 'o' + (i === 0 ? 'k' : i), html: `<div class="combo">${o.map(e => `<span>${e}</span>`).join('')}</div>` }))), answer: 'ok', items: ['vis.igu:' + t], explain: { say: [PT('Compara um de cada vez, da esquerda para a direita.')] } });
+    },
+    intro: () => ({ title: 'Igual ao modelo', say: [PT('Olha bem para o modelo lá em cima e procura o que é exatamente igual, pela mesma ordem.')], cards: [{ html: '<div class="combo"><span>🐱</span><span>🍎</span></div>', say: [PT('Gato e maçã.')] }] }),
+    family: 'Copiar uma pequena fila de brinquedos feita por um adulto.',
+  };
+  vis.escondidos = {
+    name: 'Objetos escondidos', maxTier: 3, tasks: 1,
+    gen(r, t) { return hiddenScene(r, t, 'vis.esc:' + t); },
+    intro: () => ({ title: 'Detetive!', say: [PT('Há coisas escondidas no desenho. Procura com atenção e toca em cada uma. Em cima aparece quantas faltam.')], cards: [] }),
+    family: 'Esconder 3 brinquedos pequenos numa sala e procurar juntos.',
+  };
+  function hiddenScene(r, t, item, forceTarget) {
+    const cfg = [{ k: 3, d: 6, s: 56 }, { k: 4, d: 14, s: 46 }, { k: 5, d: 24, s: 38 }][t - 1];
+    const pair = U.pick(r, G.SUBTLE);
+    const target = forceTarget || pair[0];
+    const distractPool = ['🌴', '🌿', '🪨', '🌸', '🍄', '🐌', '🦋', '🌳', '🍂', '🌼', '🐞', '🪵'].filter(x => x !== target);
+    const cols = Math.ceil(Math.sqrt((cfg.k + cfg.d) * 1.6)), rows = Math.ceil((cfg.k + cfg.d) / cols);
+    const slots = U.shuffle(r, U.range(0, cols * rows - 1)).slice(0, cfg.k + cfg.d);
+    const scene = slots.map((s, i) => {
+      const isT = i < cfg.k;
+      const e = isT ? target : (t === 3 && i < cfg.k + 3 && !forceTarget ? pair[1] : U.pick(r, distractPool));
+      return { id: 'h' + i, e, t: isT, x: ((s % cols) + 0.15 + r() * 0.7) / cols * 100, y: (Math.floor(s / cols) + 0.15 + r() * 0.7) / rows * 100, rot: U.int(r, -25, 25), s: cfg.s };
+    });
+    return { module: 'findall', target, count: cfg.k, scene: U.shuffle(r, scene), say: [PT('Encontra todos os ' + (forceTarget === '🥚' ? 'ovos' : 'iguais a este') + '! São ' + G.NUM_PT[cfg.k] + '.')], text: 'Encontra todos', items: [item] };
+  }
+  G.hiddenScene = hiddenScene;
+  vis.diferencas = {
+    name: 'Diferenças', maxTier: 3, tasks: 1,
+    gen(r, t) {
+      const [cols, rows, k] = [[3, 2, 2], [3, 3, 3], [4, 3, 4]][t - 1];
+      const pool = [].concat(G.CATEGORIES.animais, G.CATEGORIES.frutos, G.CATEGORIES.dinos);
+      const left = U.sample(r, pool, cols * rows);
+      const right = left.slice(); const diffs = U.sample(r, U.range(0, left.length - 1), k);
+      diffs.forEach(i => {
+        const sub = G.SUBTLE.find(p => p.includes(left[i]));
+        right[i] = t === 3 && sub ? sub.find(x => x !== left[i]) : (r() < 0.25 ? '' : U.pick(r, pool.filter(x => !left.includes(x))));
+      });
+      return { module: 'diff', cols, left, right, diffs, say: [PT('Os dois desenhos parecem iguais, mas há ' + G.NUM_PT[k] + ' diferenças. Toca nelas no desenho da direita.')], text: 'Encontra as diferenças', items: ['vis.dif:' + t] };
+    },
+    intro: () => ({ title: 'Diferenças', say: [PT('Compara os dois desenhos. Quando vires uma coisa que mudou, toca nela no desenho da direita.')], cards: [] }),
+    family: 'Jogo: um adulto muda uma coisa na sala e a criança descobre o quê.',
+  };
+
+  // ---------- REGISTO ----------
+  const COMPS = [
+    ['mat', 'Matemática', '🔢', '#ff8f00', mat],
+    ['fon', 'Sons e palavras', '👂', '#8e24aa', fon],
+    ['ing', 'Inglês', '🇬🇧', '#1e88e5', ing],
+    ['vis', 'Olhos de detetive', '🔍', '#00897b', vis],
+    ['log', 'Lógica', '🧩', '#e53935', log],
+    ['let', 'Letras', '🔤', '#3949ab', let_],
+    ['sud', 'Sudoku', '🟩', '#43a047', sud],
+  ];
+  const Cat = { version: '1.0.0', comps: {}, subs: {}, compOrder: [] };
+  for (const [id, name, icon, color, subs] of COMPS) {
+    Cat.comps[id] = { id, name, icon, color, subs: [] };
+    Cat.compOrder.push(id);
+    for (const [k, def] of Object.entries(subs)) {
+      const sid = id + '.' + k;
+      Cat.subs[sid] = Object.assign({ id: sid, comp: id, tasks: 3, defaultPrio: def.reading ? 0 : 2 }, def);
+      Cat.comps[id].subs.push(sid);
+    }
+  }
+  // Minijogos especiais
+  Cat.minigames = {
+    snake: { id: 'snake', name: 'Cobra dos ovos', icon: '🐍' },
+    memory: { id: 'memory', name: 'Memória dos dinos', icon: '🃏' },
+    eggs: { id: 'eggs', name: 'Caça aos ovos', icon: '🥚' },
+  };
+  Cat.register = function (compId, def) { /* ponto de extensão para futuras competências */
+    Cat.comps[compId] = Object.assign({ id: compId, subs: [] }, def.comp);
+    if (!Cat.compOrder.includes(compId)) Cat.compOrder.push(compId);
+    for (const [k, s] of Object.entries(def.subs)) { const sid = compId + '.' + k; Cat.subs[sid] = Object.assign({ id: sid, comp: compId, tasks: 3, defaultPrio: 2 }, s); Cat.comps[compId].subs.push(sid); }
+  };
+  Cat.html = { emo, grp, balloon, numH };
+  G.Cat = Cat;
+})();
+
+/* Perfil, motor de progressão, revisão espaçada, avaliação inicial e recomendações */
+'use strict';
+(function () {
+  const U = G.U, Cat = () => G.Cat;
+  const REVIEW_INTERVALS = [2, 4, 8, 16, 32, 64];
+
+  // ---------- PERFIL ----------
+  const Profile = {
+    create({ name, age, avatar, theme }) {
+      const p = { id: 'p_' + U.uid(), schema: G.Store.SCHEMA, name, age: +age || 5, avatar: avatar || '🦖', theme: theme || 'dinos', createdAt: Date.now(), seed: U.seed() };
+      Profile.ensureDefaults(p);
+      return p;
+    },
+    // Garante valores iniciais seguros para campos novos (catálogo ou app atualizados) sem apagar dados.
+    ensureDefaults(p) {
+      const C = Cat();
+      p.settings = Object.assign({ minigameInterval: 3, englishVariant: 'en-GB', readingMode: false, pauseMin: 12, pauseOn: true, limitOn: false, limitMin: 20, graceMin: 2, voiceVol: 1, sfxVol: 0.5, rate: 0.9, assessOn: true, minigamesOn: { snake: true, memory: true, eggs: true }, favGame: null }, p.settings || {});
+      p.settings.minigamesOn = Object.assign({ snake: true, memory: true, eggs: true }, p.settings.minigamesOn);
+      p.prio = p.prio || {}; p.subPrio = p.subPrio || {}; p.tiers = p.tiers || {}; p.assessed = p.assessed || {};
+      for (const cid of C.compOrder) {
+        if (p.prio[cid] === undefined) p.prio[cid] = 2;
+        for (const sid of C.comps[cid].subs) {
+          const s = C.subs[sid];
+          if (p.subPrio[sid] === undefined) p.subPrio[sid] = s.defaultPrio;
+          if (!p.tiers[sid]) p.tiers[sid] = { tier: Engine.startTier(p.age, s), mode: 'auto', auto: 0, help: 0, lvls: 0 };
+        }
+      }
+      p.levels = p.levels || []; p.items = p.items || {}; p.history = p.history || []; p.stats = p.stats || {};
+      p.introSeen = p.introSeen || {}; p.tierLog = p.tierLog || []; p.clock = p.clock || 0;
+      p.rewards = Object.assign({ stars: 0, decor: {}, pending: 0 }, p.rewards || {});
+      p.session = Object.assign({ start: 0, activeMs: 0, lastTs: 0, extraMs: 0, pauseShown: false, ended: false }, p.session || {});
+      p.dismissed = p.dismissed || {}; p.prioLog = p.prioLog || [];
+      if (!p.current) p.current = null;
+      return p;
+    },
+  };
+  G.Profile = Profile;
+
+  // ---------- MOTOR ----------
+  const Engine = {
+    startTier(age, sub) { const t = age <= 5 ? 1 : age === 6 ? 2 : age === 7 ? 3 : 4; return U.clamp(t, 1, sub.maxTier); },
+    subActive(p, sid) {
+      const s = Cat().subs[sid]; if (!s) return false;
+      if (s.reading && !p.settings.readingMode) return false;
+      return (p.subPrio[sid] || 0) > 0;
+    },
+    activeSubs(p, cid) { return Cat().comps[cid].subs.filter(sid => Engine.subActive(p, sid)); },
+    activeComps(p) { return Cat().compOrder.filter(cid => (p.prio[cid] || 0) > 0 && Engine.activeSubs(p, cid).length > 0); },
+    tierOf(p, sid) { const s = Cat().subs[sid]; return U.clamp(p.tiers[sid].tier, 1, s.maxTier); },
+    currentLevel(p) { return p.levels.find(l => !l.done) || null; },
+    learnSinceSpecial(p) {
+      let k = 0;
+      for (let i = p.levels.length - 1; i >= 0; i--) { if (p.levels[i].kind === 'special') break; k++; }
+      return k;
+    },
+    activeGames(p) { return Object.keys(Cat().minigames).filter(g => p.settings.minigamesOn[g]); },
+    // Atribui o próximo nível (apenas um à frente). Nunca renumera níveis já atribuídos.
+    assignNext(p) {
+      if (Engine.currentLevel(p)) return Engine.currentLevel(p);
+      const n = p.levels.length + 1;
+      const r = U.rng(p.seed * 31 + n * 7919);
+      const lvl = { n, seed: U.seed(), assignedAt: Date.now(), catalog: Cat().version, done: false };
+      const games = Engine.activeGames(p);
+      if (games.length && Engine.learnSinceSpecial(p) >= p.settings.minigameInterval) {
+        const lastGame = [...p.levels].reverse().find(l => l.kind === 'special');
+        let cand = games.filter(g => !lastGame || g !== lastGame.game);
+        if (!cand.length) cand = games;
+        const fav = p.settings.favGame;
+        lvl.kind = 'special';
+        lvl.game = U.weighted(r, cand.map(g => [g, g === fav ? 3 : 1]));
+      } else {
+        Object.assign(lvl, Engine.pickLearning(p, r));
+      }
+      p.levels.push(lvl);
+      return lvl;
+    },
+    lastLearning(p, k = 1) { return p.levels.filter(l => l.kind !== 'special').slice(-k); },
+    pickLearning(p, r) {
+      const comps = Engine.activeComps(p);
+      if (!comps.length) return { kind: 'learn', comp: null };
+      const prev = Engine.lastLearning(p, 1)[0];
+      let cand = comps.length >= 2 && prev ? comps.filter(c => c !== prev.comp) : comps;
+      // Nenhuma área ativa fica indefinidamente sem aparecer
+      const window_ = Math.max(8, comps.length * 3);
+      const recent = Engine.lastLearning(p, window_).map(l => l.comp);
+      const starving = cand.filter(c => !recent.includes(c));
+      let comp;
+      if (recent.length >= window_ && starving.length) comp = starving[0];
+      else comp = U.weighted(r, cand.map(c => [c, p.prio[c]]));
+      // Avaliação inicial (A.1)
+      if (p.settings.assessOn && !p.assessed[comp]) return { kind: 'assess', comp };
+      const subs = Engine.activeSubs(p, comp);
+      // Revisão: ~25% quando há itens pendentes
+      const due = Engine.dueItems(p, comp);
+      if (due.length && (r() < 0.25 || p.clock - due[0].due >= 8)) { // 25% revisão; garante que um item atrasado volta
+        const it = due[0];
+        if (subs.includes(it.sub)) return { kind: 'learn', comp, sub: it.sub, tier: Engine.tierOf(p, it.sub), review: true, focus: due.filter(d => d.sub === it.sub).slice(0, 2).map(d => d.id) };
+      }
+      const lastSubs = Engine.lastLearning(p, 3).filter(l => l.comp === comp).map(l => l.sub);
+      const sub = U.weighted(r, subs.map(s => [s, p.subPrio[s] * (lastSubs.includes(s) ? 0.4 : 1) * (Engine.dueItems(p, comp).some(d => d.sub === s) ? 1.5 : 1)]));
+      return { kind: 'learn', comp, sub, tier: Engine.tierOf(p, sub), review: false, focus: [] };
+    },
+    dueItems(p, comp) {
+      return Object.entries(p.items)
+        .filter(([id, it]) => it.box <= 1 && it.err + it.hints > 0 && it.due <= p.clock && (!comp || id.startsWith(comp + '.')) && Engine.subActive(p, it.sub))
+        .map(([id, it]) => Object.assign({ id }, it)).sort((a, b) => a.due - b.due);
+    },
+    ctxFor(p, extra) {
+      return Object.assign({ age: p.age, variant: p.settings.englishVariant, activeSounds: ['lh', 'j', 'x'].filter(k => Engine.subActive(p, 'fon.som_' + k)) }, extra || {});
+    },
+    // Gera as tarefas do nível (determinístico pela semente) e guarda no estado em curso.
+    buildLevel(p, lvl, mode) {
+      const C = Cat();
+      const r = U.rng(lvl.seed);
+      let tasks = [];
+      if (lvl.kind === 'special') {
+        tasks = [{ module: 'game', game: lvl.game, seed: lvl.seed, tier: Math.min(3, 1 + Math.floor(p.levels.filter(l => l.kind === 'special' && l.done).length / 3)) }];
+      } else if (lvl.kind === 'assess') {
+        tasks = []; // tarefas geradas de forma adaptativa durante a avaliação
+      } else {
+        let sid = lvl.sub;
+        if (!C.subs[sid]) { // conteúdo retirado: alternativa equivalente na mesma competência
+          const alt = Engine.activeSubs(p, lvl.comp)[0] || Object.keys(C.subs)[0];
+          lvl.replacedFrom = sid; sid = lvl.sub = alt;
+        }
+        const sub = C.subs[sid];
+        const ctx = Engine.ctxFor(p, { focus: lvl.focus || [] });
+        for (let i = 0; i < (sub.tasks || 3); i++) {
+          const ctxI = Object.assign({}, ctx, { focus: i === 0 ? ctx.focus : (ctx.focus || []).slice(1) });
+          let tk, guard = 0;
+          do { tk = sub.gen(r, lvl.tier, ctxI); guard++; } while (guard < 6 && tasks.some(x => JSON.stringify(x.options || x.grid || x.letter || x.word) === JSON.stringify(tk.options || tk.grid || tk.letter || tk.word)));
+          tk.sub = sid; tk.tier = lvl.tier; tasks.push(tk);
+        }
+      }
+      p.current = { n: lvl.n, mode: mode || 'adventure', kind: lvl.kind, comp: lvl.comp, sub: lvl.sub, tier: lvl.tier, game: lvl.game, tasks, idx: 0, stats: [], startedAt: Date.now(), assess: lvl.kind === 'assess' ? Engine.assessPlan(p, lvl.comp) : null };
+      return p.current;
+    },
+    // Treino livre: nível fora da aventura (não desbloqueia nada)
+    buildTraining(p, sid, tier) {
+      const lvl = { n: 0, kind: 'learn', comp: Cat().subs[sid].comp, sub: sid, tier: tier || Engine.tierOf(p, sid), seed: U.seed(), focus: Engine.dueItems(p).filter(d => d.sub === sid).slice(0, 2).map(d => d.id) };
+      return Engine.buildLevel(p, lvl, 'training');
+    },
+    buildReplay(p, n) {
+      const lvl = p.levels.find(l => l.n === n);
+      if (!lvl || !lvl.done) throw new Error('Nível bloqueado ou inexistente');
+      const copy = Object.assign({}, lvl, { seed: U.seed() });
+      if (copy.kind === 'assess') { copy.kind = 'learn'; const subs = Engine.activeSubs(p, copy.comp); copy.sub = subs[0]; copy.tier = subs[0] ? Engine.tierOf(p, subs[0]) : 1; }
+      if (copy.kind === 'learn' && !Cat().subs[copy.sub]) copy.sub = Engine.activeSubs(p, copy.comp)[0];
+      return Engine.buildLevel(p, copy, 'replay');
+    },
+    canOpen(p, n) { const cur = Engine.currentLevel(p); const lvl = p.levels.find(l => l.n === n); return !!lvl && (lvl.done || (cur && cur.n === n)); },
+
+    // ---------- Avaliação inicial adaptativa ----------
+    assessPlan(p, comp) {
+      const subs = Engine.activeSubs(p, comp).sort((a, b) => p.subPrio[b] - p.subPrio[a]).slice(0, 3);
+      return { subs, i: 0, step: 0, tiers: {}, results: {} };
+    },
+    nextAssessTask(p) {
+      const cur = p.current, A = cur.assess; const C = Cat();
+      if (A.i >= A.subs.length) return null;
+      const sid = A.subs[A.i]; const sub = C.subs[sid];
+      if (A.step === 0) A.tiers[sid] = Engine.startTier(p.age, sub);
+      const tier = A.tiers[sid];
+      const r = U.rng(p.seed + cur.tasks.length * 101 + Date.now() % 1000);
+      const tk = sub.gen(r, tier, Engine.ctxFor(p)); tk.sub = sid; tk.tier = tier; tk.assess = true;
+      cur.tasks.push(tk);
+      return tk;
+    },
+    assessAnswer(p, firstTry) {
+      const A = p.current.assess; const sid = A.subs[A.i]; const sub = Cat().subs[sid];
+      const tier = A.tiers[sid];
+      (A.results[sid] = A.results[sid] || []).push({ tier, ok: firstTry });
+      if (A.step === 0) { A.tiers[sid] = U.clamp(firstTry ? tier + 1 : tier - 1, 1, sub.maxTier); A.step = 1; if (A.tiers[sid] === tier) { A.step = 2; } }
+      else A.step = 2;
+      if (A.step === 2) { A.i++; A.step = 0; }
+    },
+    finishAssess(p) {
+      const A = p.current.assess; const C = Cat(); const comp = p.current.comp;
+      const tested = {};
+      for (const [sid, res] of Object.entries(A.results)) {
+        const okT = res.filter(x => x.ok).map(x => x.tier);
+        tested[sid] = okT.length ? Math.max(...okT) : 1;
+      }
+      const vals = Object.values(tested);
+      const conservative = vals.length ? Math.max(1, Math.min(...vals)) : 1;
+      for (const sid of C.comps[comp].subs) {
+        const t = p.tiers[sid]; if (t.mode === 'manual') continue;
+        const old = t.tier;
+        t.tier = tested[sid] !== undefined ? tested[sid] : Math.min(t.tier, conservative, C.subs[sid].maxTier);
+        if (old !== t.tier) p.tierLog.push({ ts: Date.now(), sub: sid, from: old, to: t.tier, why: 'avaliação inicial' });
+      }
+      p.assessed[comp] = { ts: Date.now(), tested };
+    },
+
+    // ---------- Registo de respostas ----------
+    recordTask(p, task, st, mode) {
+      // st = {errors, hints, demo, first}
+      if (task.noScore) return;
+      const C = Cat();
+      for (const id of task.items || []) {
+        const it = p.items[id] || (p.items[id] = { sub: task.sub, n: 0, first: 0, err: 0, hints: 0, box: 0, due: 0, last: 0 });
+        it.n++; it.last = Date.now();
+        if (st.first) it.first++;
+        it.err += st.errors; it.hints += st.hints + (st.demo ? 1 : 0);
+        if (st.first) { it.box = Math.min(it.box + 1, REVIEW_INTERVALS.length - 1); }
+        else if (st.hints || st.demo || st.errors >= 2) { it.box = 0; }
+        it.due = p.clock + REVIEW_INTERVALS[it.box];
+      }
+      const s = p.stats[task.sub] || (p.stats[task.sub] = { tasks: 0, first: 0, retry: 0, hinted: 0, levels: 0, auto: 0, assisted: 0, training: 0, assess: 0 });
+      s.tasks++;
+      if (st.first) s.first++; else if (!st.hints && !st.demo) s.retry++; else s.hinted++;
+      void C;
+    },
+    // Fim de nível: desbloqueio, escalão independente por subcompetência, histórico
+    completeLevel(p) {
+      const cur = p.current; if (!cur) return null;
+      const C = Cat();
+      const tot = cur.stats.reduce((a, s) => ({ errors: a.errors + s.errors, hints: a.hints + s.hints, demos: a.demos + (s.demo ? 1 : 0), first: a.first + (s.first ? 1 : 0) }), { errors: 0, hints: 0, demos: 0, first: 0 });
+      const assisted = tot.hints > 0 || tot.demos > 0;
+      const autonomous = !assisted && tot.errors <= 1;
+      const out = { assisted, autonomous, tierChange: null, reward: null, mode: cur.mode };
+      p.clock++;
+      if (cur.kind === 'assess') Engine.finishAssess(p);
+      if (cur.mode === 'adventure') {
+        const lvl = p.levels.find(l => l.n === cur.n);
+        lvl.done = true; lvl.doneAt = Date.now(); lvl.result = { assisted, autonomous, errors: tot.errors, hints: tot.hints, demos: tot.demos };
+        if (cur.kind === 'learn') out.tierChange = Engine.adaptTier(p, cur.sub, autonomous, tot);
+        p.rewards.stars += cur.kind === 'special' ? 2 : 1;
+        if (cur.kind === 'special' || p.rewards.stars % 3 === 0) { p.rewards.pending++; out.reward = true; }
+      }
+      if (cur.kind === 'learn' && cur.sub) {
+        const s = p.stats[cur.sub] || (p.stats[cur.sub] = { tasks: 0, first: 0, retry: 0, hinted: 0, levels: 0, auto: 0, assisted: 0, training: 0, assess: 0 });
+        s.levels++; if (autonomous) s.auto++; if (assisted) s.assisted++; if (cur.mode === 'training') s.training++;
+      }
+      if (cur.kind === 'assess') for (const sid of cur.assess.subs) { const s = p.stats[sid]; if (s) s.assess++; }
+      p.history.push({ ts: Date.now(), mode: cur.mode, n: cur.n, kind: cur.kind, comp: cur.comp, sub: cur.sub, game: cur.game, tier: cur.tier, tasks: cur.stats.length, first: tot.first, errors: tot.errors, hints: tot.hints, demos: tot.demos, assisted, autonomous });
+      if (p.history.length > 3000) p.history.splice(0, p.history.length - 3000);
+      p.current = null;
+      if (out.mode === 'adventure') Engine.assignNext(p);
+      return out;
+    },
+    adaptTier(p, sid, autonomous, tot) {
+      const t = p.tiers[sid]; const s = Cat().subs[sid]; t.lvls++;
+      if (t.mode === 'manual') return null;
+      const old = t.tier;
+      const heavyHelp = tot.demos > 0 || tot.hints >= 2;
+      if (autonomous) { t.auto++; t.help = 0; if (t.auto >= 3 && t.tier < s.maxTier) { t.tier++; t.auto = 0; } }
+      else if (heavyHelp) { t.help++; t.auto = 0; if (t.help >= 2 && t.tier > 1) { t.tier--; t.help = 0; } }
+      else { t.auto = 0; }
+      if (old !== t.tier) { p.tierLog.push({ ts: Date.now(), sub: sid, from: old, to: t.tier, why: t.tier > old ? '3 níveis autónomos' : '2 níveis com muita ajuda' }); return { sub: sid, from: old, to: t.tier }; }
+      return null;
+    },
+
+    // ---------- Pais: orientação de dificuldade e recomendações ----------
+    evidence(p, sid, k = 6) {
+      const h = p.history.filter(x => x.sub === sid && x.kind === 'learn' && x.mode !== 'replay').slice(-k);
+      const assisted = h.filter(x => x.assisted).length, auto = h.filter(x => x.autonomous).length;
+      return { n: h.length, assisted, auto, rateAssisted: h.length ? assisted / h.length : 0, rateAuto: h.length ? auto / h.length : 0 };
+    },
+    tierAdvice(p, sid, newTier) {
+      const cur = p.tiers[sid].tier; const ev = Engine.evidence(p, sid);
+      if (newTier > cur && ev.n >= 2 && ev.rateAssisted >= 0.5) return { level: 'warn', msg: `Ainda não parece pronto: nos últimos ${ev.n} níveis desta categoria, ${ev.assisted} precisaram de ajuda. Sugerimos manter o escalão ${cur}.` };
+      if (newTier < cur && ev.n >= 3 && ev.rateAuto >= 0.67) return { level: 'warn', msg: `Esta categoria parece consolidada: ${ev.auto} de ${ev.n} níveis recentes sem ajuda. Baixar a dificuldade não é benéfico.` };
+      if (ev.n < 2) return { level: 'info', msg: `Ainda há pouca evidência (${ev.n} níveis). A alteração aplica-se aos próximos níveis.` };
+      return { level: 'ok', msg: 'A alteração aplica-se aos próximos níveis, sem apagar progresso.' };
+    },
+    summary(p) {
+      const C = Cat(); const cons = [], diff = [], sugg = [];
+      for (const sid of Object.keys(C.subs)) {
+        if (!Engine.subActive(p, sid)) continue;
+        const ev = Engine.evidence(p, sid); const s = C.subs[sid];
+        if (ev.n >= 3 && ev.rateAuto >= 0.67) cons.push({ sid, ev });
+        if (ev.n >= 4 && ev.rateAssisted >= 0.5) {
+          diff.push({ sid, ev });
+          const key = 'prio:' + sid;
+          if (p.subPrio[sid] < 3 && !p.dismissed[key]) sugg.push({ key, sid, text: `Aumentar a prioridade de "${s.name}" (${ev.assisted} de ${ev.n} níveis recentes com ajuda).`, apply: () => { p.subPrio[sid] = 3; } });
+        }
+        const t = p.tiers[sid];
+        if (t.mode === 'manual' && ev.n >= 3 && ev.rateAuto >= 0.67 && t.tier < s.maxTier && !p.dismissed['up:' + sid]) sugg.push({ key: 'up:' + sid, sid, text: `"${s.name}" está em modo manual e ${ev.auto} de ${ev.n} níveis foram sem ajuda. Passar a automático para progredir?`, apply: () => { t.mode = 'auto'; } });
+      }
+      const pending = Engine.dueItems(p).length;
+      return { cons, diff, sugg, pending };
+    },
+    distribution(p) {
+      const comps = Engine.activeComps(p); const tot = comps.reduce((a, c) => a + p.prio[c], 0);
+      return comps.map(c => ({ comp: c, pct: tot ? Math.round(100 * p.prio[c] / tot) : 0 }));
+    },
+  };
+  G.Engine = Engine;
+})();
+
+/* Módulos de interação. Cada módulo: (task, root, api) → { hint(nivel), destroy() }
+   api: ok() conclui a tarefa; bad(msg) regista erro; step() acerto parcial; say(segs); explain(task) */
+'use strict';
+(function () {
+  const U = G.U, A = () => G.Audio;
+  const Mod = {};
+  const spk = '<span class="spk" aria-label="ouvir">🔊</span>';
+
+  function bindSay(el, segs) {
+    if (!segs) return;
+    el.addEventListener('click', e => { e.stopPropagation(); A().say(segs); });
+  }
+
+  // ---------- Escolha simples ----------
+  Mod.choice = function (task, root, api) {
+    const k = task.options.length;
+    root.innerHTML = `<div class="stage ${task.stageSay ? 'tappable' : ''}">${task.stage || ''}${task.stageSay ? '<span class="spk big">🔊</span>' : ''}</div>
+      <div class="opts n${k} ${task.wide ? 'wide' : ''} ${task.grid ? 'grid' + task.grid : ''}">
+      ${task.options.map(o => `<button class="opt" data-id="${o.id}">${o.html}${o.say ? spk : ''}</button>`).join('')}</div>`;
+    const stage = U.$('.stage', root);
+    if (task.stageSay) stage.addEventListener('click', () => A().say(task.stageSay));
+    let locked = false;
+    U.$$('.opt', root).forEach(b => {
+      const o = task.options.find(x => x.id === b.dataset.id);
+      const s = U.$('.spk', b); if (s) bindSay(s, o.say);
+      b.addEventListener('click', () => {
+        if (locked || b.classList.contains('off')) return;
+        if (b.dataset.id === task.answer) { locked = true; b.classList.add('right'); api.ok(); }
+        else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 600); api.bad(); }
+      });
+    });
+    return {
+      hint(level) {
+        if (level === 1) {
+          const wrong = U.$$('.opt', root).filter(b => b.dataset.id !== task.answer && !b.classList.contains('off'));
+          wrong.slice(0, Math.max(1, Math.floor(wrong.length / 2))).forEach(b => b.classList.add('off'));
+          return api.say(task.say);
+        }
+        return Mod.explain(task, root).then(() => { const c = U.$(`.opt[data-id="${task.answer}"]`, root); c && c.classList.add('pulse'); });
+      },
+      reveal() { const c = U.$(`.opt[data-id="${task.answer}"]`, root); c && c.classList.add('pulse'); },
+      destroy() { },
+    };
+  };
+
+  // Demonstração/explicação: contar em voz alta, sílabas, padrão…
+  Mod.explain = async function (task, root) {
+    const ex = task.explain || {};
+    if (ex.count) {
+      const its = U.$$('.stage .it:not(.x)', root);
+      for (let i = 0; i < its.length; i++) {
+        its[i].classList.add('lit');
+        await A().say([G.PT(G.NUM_PT[i + 1] || String(i + 1))]);
+        await U.sleep(120);
+      }
+      if (ex.after) await A().say(ex.after);
+      setTimeout(() => its.forEach(x => x.classList.remove('lit')), 1500);
+      return;
+    }
+    if (ex.syl) {
+      const st = U.$('.stage', root);
+      const row = document.createElement('div'); row.className = 'sylrow'; st.appendChild(row);
+      for (const s of ex.syl) { const c = document.createElement('span'); c.textContent = s; row.appendChild(c); G.Audio.sfx('tap'); await A().say([G.PT(s)]); await U.sleep(200); }
+      await A().say([G.PT(ex.syl.length === 1 ? 'Um bocadinho!' : G.NUM_PT[ex.syl.length] + ' bocadinhos!')]);
+      return;
+    }
+    if (ex.highlightPattern) {
+      const its = U.$$('.stage .pat .it, .stage .pat .q', root);
+      its.forEach((x, i) => x.classList.add(Math.floor(i / ex.highlightPattern) % 2 ? 'band2' : 'band1'));
+    }
+    if (ex.say) await A().say(ex.say);
+  };
+
+  // ---------- Ligar pares ----------
+  Mod.match = function (task, root, api) {
+    root.innerHTML = `<div class="match"><div class="col L">${task.left.map(o => `<button class="opt sm" data-id="${o.id}">${o.html}${spk}</button>`).join('')}</div>
+      <div class="col R">${task.right.map(o => `<button class="opt sm" data-id="${o.id}">${o.html}${spk}</button>`).join('')}</div></div>`;
+    let sel = null; let done = 0;
+    const all = (side) => U.$$(`.col.${side} .opt`, root);
+    ['L', 'R'].forEach(side => all(side).forEach(b => {
+      const o = (side === 'L' ? task.left : task.right).find(x => x.id === b.dataset.id);
+      bindSay(U.$('.spk', b), o.say);
+      b.addEventListener('click', () => {
+        if (b.classList.contains('right')) return;
+        G.Audio.sfx('tap');
+        if (!sel || sel.side === side) { if (sel) sel.el.classList.remove('sel'); sel = { side, el: b }; b.classList.add('sel'); return; }
+        if (sel.el.dataset.id === b.dataset.id) {
+          sel.el.classList.remove('sel'); sel.el.classList.add('right'); b.classList.add('right'); sel = null; done++;
+          if (done === task.left.length) api.ok(); else api.step();
+        } else { b.classList.add('wrong'); const s = sel.el; setTimeout(() => { b.classList.remove('wrong'); s.classList.remove('sel'); }, 500); sel = null; api.bad(); }
+      });
+    }));
+    const firstOpen = () => all('L').find(b => !b.classList.contains('right'));
+    return {
+      hint(level) {
+        const l = firstOpen(); if (!l) return;
+        const r = all('R').find(b => b.dataset.id === l.dataset.id);
+        if (level === 1) { l.classList.add('pulse'); r.classList.add('pulse'); setTimeout(() => { l.classList.remove('pulse'); r.classList.remove('pulse'); }, 2500); return; }
+        l.click(); r.click();
+      },
+      destroy() { },
+    };
+  };
+
+  // ---------- Sudoku ----------
+  Mod.sudoku = function (task, root, api) {
+    const n = task.n; const grid = task.grid.map(r => r.slice());
+    let selCell = null;
+    const cellHTML = (r, c) => {
+      const v = grid[r][c];
+      const br = task.box ? ((Math.floor(r / task.box[0]) + Math.floor(c / task.box[1])) % 2 ? ' shade' : '') : '';
+      return `<button class="cell${v === null ? ' empty' : ' given'}${br}" data-r="${r}" data-c="${c}">${v === null ? '' : task.symbols[v]}</button>`;
+    };
+    root.innerHTML = `<div class="sudoku n${n}" style="grid-template-columns:repeat(${n},1fr)">${U.range(0, n - 1).map(r => U.range(0, n - 1).map(c => cellHTML(r, c)).join('')).join('')}</div>
+      <div class="palette">${task.symbols.map((s, i) => `<button class="opt pal" data-v="${i}">${s}</button>`).join('')}</div>`;
+    const remaining = () => grid.flat().filter(v => v === null).length;
+    function place(cell, v) {
+      const r = +cell.dataset.r, c = +cell.dataset.c;
+      if (task.sol[r][c] === v) {
+        grid[r][c] = v; cell.textContent = task.symbols[v]; cell.classList.remove('empty', 'sel'); cell.classList.add('placed'); selCell = null;
+        if (!remaining()) api.ok(); else api.step();
+      } else {
+        cell.classList.add('wrong'); setTimeout(() => cell.classList.remove('wrong'), 600);
+        const conflict = grid[r].includes(v) ? 'Essa figura já está nesta linha.' : grid.some(row => row[c] === v) ? 'Essa figura já está nesta coluna.' : 'Essa ainda não é a figura certa. Olha para o quadrado.';
+        api.bad(conflict);
+      }
+    }
+    U.$$('.cell.empty', root).forEach(cell => cell.addEventListener('click', () => {
+      if (!cell.classList.contains('empty')) return;
+      U.$$('.cell.sel', root).forEach(x => x.classList.remove('sel'));
+      selCell = cell; cell.classList.add('sel'); G.Audio.sfx('tap');
+    }));
+    U.$$('.pal', root).forEach(b => b.addEventListener('click', () => {
+      if (!selCell) { selCell = U.$('.cell.empty', root); if (!selCell) return; }
+      place(selCell, +b.dataset.v);
+    }));
+    function firstEmpty() { return U.$('.cell.empty', root); }
+    return {
+      hint(level) {
+        const cell = firstEmpty(); if (!cell) return;
+        const v = task.sol[+cell.dataset.r][+cell.dataset.c];
+        if (level === 1) { U.$$('.cell.sel', root).forEach(x => x.classList.remove('sel')); selCell = cell; cell.classList.add('sel', 'pulse'); const p = U.$(`.pal[data-v="${v}"]`, root); p.classList.add('pulse'); setTimeout(() => { cell.classList.remove('pulse'); p.classList.remove('pulse'); }, 3000); return api.say([G.PT('Experimenta neste espaço. Que figura falta nesta linha?')]); }
+        selCell = cell; place(cell, v);
+      },
+      destroy() { },
+    };
+  };
+
+  // ---------- Traçar letras ----------
+  Mod.trace = function (task, root, api) {
+    root.innerHTML = `<div class="trace"><canvas width="320" height="320"></canvas>
+      <div class="row"><button class="btn ghost" data-a="clear">🧽 Apagar</button><button class="btn go" data-a="done">✅ Pronto</button></div></div>`;
+    const cv = U.$('canvas', root), ctx = cv.getContext('2d');
+    const W = 320; let strokes = [], cur = null, threshold = 0.6;
+    const font = 'bold 230px "Andika", "Comic Sans MS", "Trebuchet MS", sans-serif';
+    function drawBase(alpha) {
+      ctx.clearRect(0, 0, W, W);
+      ctx.fillStyle = '#fffdf5'; ctx.fillRect(0, 0, W, W);
+      ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = `rgba(120,144,156,${alpha})`; ctx.fillText(task.letter, W / 2, W / 2 + 10);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ff7043'; ctx.lineWidth = 24;
+      for (const s of strokes) { ctx.beginPath(); s.forEach((pt, i) => i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1])); if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1]); ctx.stroke(); }
+    }
+    let alpha = 0.28; drawBase(alpha);
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * W / r.height]; };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = [pos(e)]; strokes.push(cur); drawBase(alpha); });
+    cv.addEventListener('pointermove', e => { if (!cur) return; cur.push(pos(e)); drawBase(alpha); });
+    const up = () => { cur = null; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    function score() {
+      const off = document.createElement('canvas'); off.width = off.height = W; const o = off.getContext('2d');
+      o.font = font; o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillStyle = '#000'; o.fillText(task.letter, W / 2, W / 2 + 10);
+      const mask = o.getImageData(0, 0, W, W).data;
+      o.clearRect(0, 0, W, W); o.lineWidth = 34; o.strokeStyle = '#000'; o.fillText(task.letter, W / 2, W / 2 + 10); o.strokeText(task.letter, W / 2, W / 2 + 10);
+      const dil = o.getImageData(0, 0, W, W).data;
+      o.clearRect(0, 0, W, W); o.lineCap = 'round'; o.lineJoin = 'round'; o.lineWidth = 24;
+      for (const s of strokes) { o.beginPath(); s.forEach((pt, i) => i ? o.lineTo(pt[0], pt[1]) : o.moveTo(pt[0], pt[1])); o.stroke(); }
+      const st = o.getImageData(0, 0, W, W).data;
+      let m = 0, cov = 0, sAll = 0, outside = 0;
+      for (let i = 3; i < mask.length; i += 4) {
+        const inM = mask[i] > 100, inS = st[i] > 100;
+        if (inM) { m++; if (inS) cov++; }
+        if (inS) { sAll++; if (dil[i] < 100) outside++; }
+      }
+      return { coverage: m ? cov / m : 0, outside: sAll ? outside / sAll : 1 };
+    }
+    G._traceScore = score;
+    U.$('[data-a=clear]', root).onclick = () => { strokes = []; drawBase(alpha); };
+    U.$('[data-a=done]', root).onclick = () => {
+      const s = score();
+      if (s.coverage >= threshold && s.outside <= 0.4) { api.ok(); }
+      else { api.bad(s.coverage < threshold ? 'Quase! Passa o dedo por toda a letra.' : 'Tenta ficar em cima da letra.'); strokes = []; drawBase(alpha); }
+    };
+    return {
+      hint(level) { alpha = 0.6; if (level >= 2) threshold = 0.4; drawBase(alpha); return api.say([G.PT('A letra agora está mais escura. Vai devagarinho por cima dela.')]); },
+      destroy() { },
+    };
+  };
+
+  // ---------- Encontrar todos (objetos escondidos / caça aos ovos) ----------
+  Mod.findall = function (task, root, api) {
+    root.innerHTML = `<div class="findhead"><span class="emo big">${task.target}</span><span class="found">${'<i></i>'.repeat(task.count)}</span></div>
+      <div class="scene-big">${task.scene.map(o => `<button class="hid" data-id="${o.id}" style="left:${o.x}%;top:${o.y}%;font-size:${o.s}px;transform:translate(-50%,-50%) rotate(${o.rot}deg)">${o.e}</button>`).join('')}</div>`;
+    let found = 0; const marks = U.$$('.found i', root);
+    U.$$('.hid', root).forEach(b => b.addEventListener('click', () => {
+      const o = task.scene.find(x => x.id === b.dataset.id);
+      if (b.classList.contains('got')) return;
+      if (o.t) { b.classList.add('got'); marks[found++].classList.add('on'); G.Audio.sfx('tap'); if (found === task.count) api.ok(); else api.step(); }
+      else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 500); api.bad(); }
+    }));
+    const next = () => U.$$('.hid', root).find(b => !b.classList.contains('got') && task.scene.find(x => x.id === b.dataset.id).t);
+    return {
+      hint(level) { const b = next(); if (!b) return; if (level === 1) { b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 2500); } else b.click(); },
+      destroy() { },
+    };
+  };
+
+  // ---------- Diferenças ----------
+  Mod.diff = function (task, root, api) {
+    const cells = arr => arr.map((e, i) => `<button class="dcell" data-i="${i}">${e || ''}</button>`).join('');
+    root.innerHTML = `<div class="findhead"><span>Diferenças:</span><span class="found">${'<i></i>'.repeat(task.diffs.length)}</span></div>
+      <div class="diff"><div class="panel L" style="grid-template-columns:repeat(${task.cols},1fr)">${cells(task.left)}</div><div class="panel R" style="grid-template-columns:repeat(${task.cols},1fr)">${cells(task.right)}</div></div>`;
+    const marks = U.$$('.found i', root); let found = 0; const got = new Set();
+    U.$$('.dcell', root).forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.i; if (got.has(i)) return;
+      if (task.diffs.includes(i)) {
+        got.add(i); U.$$(`.dcell[data-i="${i}"]`, root).forEach(x => x.classList.add('got')); marks[found++].classList.add('on'); G.Audio.sfx('tap');
+        if (found === task.diffs.length) api.ok(); else api.step();
+      } else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 500); api.bad(); }
+    }));
+    return {
+      hint(level) { const i = task.diffs.find(d => !got.has(d)); if (i === undefined) return; const b = U.$(`.panel.R .dcell[data-i="${i}"]`, root); if (level === 1) { b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 2500); } else b.click(); },
+      destroy() { },
+    };
+  };
+
+  // ---------- Ouvir e repetir (sem gravação nem avaliação) ----------
+  Mod.repeat = function (task, root, api) {
+    root.innerHTML = `<div class="stage tappable"><span class="emo huge">${task.e}</span><span class="spk big">🔊</span></div>
+      <div class="row center"><button class="btn ghost" data-a="again">🔊 Ouvir outra vez</button><button class="btn go" data-a="ok">🗣️ Já repeti!</button></div>`;
+    const play = () => api.say([G.PT(task.word)]);
+    U.$('.stage', root).onclick = play; U.$('[data-a=again]', root).onclick = play;
+    U.$('[data-a=ok]', root).onclick = () => api.ok();
+    return { hint() { return play(); }, destroy() { } };
+  };
+
+  // ---------- Minijogos especiais ----------
+  Mod.game = function (task, root, api) {
+    const g = Mod.games[task.game] || Mod.games.memory;
+    root.innerHTML = `<div class="gamewrap"></div><div class="row center"><button class="btn ghost finish" style="visibility:hidden">🏁 Terminar</button></div>`;
+    const wrap = U.$('.gamewrap', root); const fin = U.$('.finish', root);
+    let ended = false; const end = () => { if (ended) return; ended = true; inst.destroy(); api.ok(); };
+    const inst = g(task, wrap, { end, step: () => G.Audio.sfx('tap'), say: api.say });
+    const t = setTimeout(() => { fin.style.visibility = 'visible'; }, 15000);
+    fin.onclick = end;
+    return { hint(l) { inst.hint && inst.hint(l); }, destroy() { clearTimeout(t); inst.destroy(); }, noErrors: true };
+  };
+  Mod.games = {};
+  Mod.games.memory = function (task, el, gapi) {
+    const r = U.rng(task.seed); const pairs = [3, 4, 6][task.tier - 1] || 3;
+    const faces = U.sample(r, ['🦕', '🦖', '🥚', '🌋', '🦴', '🌴', '🐢', '🦎', '🐊', '🌿'], pairs);
+    const deck = U.shuffle(r, faces.concat(faces));
+    el.innerHTML = `<div class="memory c${pairs > 4 ? 4 : 3}">${deck.map((f, i) => `<button class="card" data-i="${i}"><span class="back">🦕</span><span class="face">${f}</span></button>`).join('')}</div>`;
+    let open = [], matched = 0, busy = false;
+    U.$$('.card', el).forEach(c => c.addEventListener('click', () => {
+      if (busy || c.classList.contains('up')) return;
+      c.classList.add('up'); open.push(c); G.Audio.sfx('tap');
+      if (open.length === 2) {
+        busy = true;
+        const [a, b] = open;
+        if (deck[a.dataset.i] === deck[b.dataset.i]) { a.classList.add('done'); b.classList.add('done'); open = []; busy = false; matched++; if (matched === pairs) setTimeout(gapi.end, 700); }
+        else setTimeout(() => { a.classList.remove('up'); b.classList.remove('up'); open = []; busy = false; }, 900);
+      }
+    }));
+    return { destroy() { } };
+  };
+  Mod.games.eggs = function (task, el, gapi) {
+    const r = U.rng(task.seed);
+    const sc = G.hiddenScene(r, Math.min(3, task.tier), 'game.eggs', '🥚');
+    const inst = Mod.findall(sc, el, { ok: () => setTimeout(gapi.end, 600), step: () => { }, bad: () => { }, say: gapi.say });
+    return { hint: inst.hint, destroy() { } };
+  };
+  Mod.games.snake = function (task, el, gapi) {
+    const COLS = 12, ROWS = 9; const goal = [4, 6, 8][task.tier - 1] || 5;
+    el.innerHTML = `<div class="snake"><div class="score">🥚 <b>0</b> / ${goal}</div><canvas width="480" height="360"></canvas>
+      <div class="pad"><button data-d="up">⬆️</button><button data-d="left">⬅️</button><button data-d="right">➡️</button><button data-d="down">⬇️</button></div></div>`;
+    const cv = U.$('canvas', el), ctx = cv.getContext('2d'); const CS = 40;
+    let snake = [[5, 4], [4, 4], [3, 4]], dir = [1, 0], next = [1, 0], egg = null, eaten = 0, alive = true;
+    const r = U.rng(task.seed);
+    function placeEgg() { do { egg = [U.int(r, 0, COLS - 1), U.int(r, 0, ROWS - 1)]; } while (snake.some(s => s[0] === egg[0] && s[1] === egg[1])); }
+    placeEgg();
+    const D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const setDir = d => { const v = D[d]; if (v && !(v[0] === -dir[0] && v[1] === -dir[1])) next = v; };
+    U.$$('.pad button', el).forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); setDir(b.dataset.d); }));
+    let sx = 0, sy = 0;
+    cv.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+    cv.addEventListener('pointerup', e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return; setDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); });
+    const key = e => { const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key]; if (m) { e.preventDefault(); setDir(m); } };
+    window.addEventListener('keydown', key);
+    function draw() {
+      ctx.fillStyle = '#c5e1a5'; ctx.fillRect(0, 0, 480, 360);
+      for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) if ((x + y) % 2) { ctx.fillStyle = '#b9d98f'; ctx.fillRect(x * CS, y * CS, CS, CS); }
+      ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🥚', egg[0] * CS + 20, egg[1] * CS + 22);
+      snake.forEach((s, i) => { ctx.fillStyle = i ? '#7cb342' : '#558b2f'; ctx.beginPath(); ctx.arc(s[0] * CS + 20, s[1] * CS + 20, i ? 15 : 18, 0, 7); ctx.fill(); });
+      const h = snake[0]; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(h[0] * CS + 14, h[1] * CS + 15, 4, 0, 7); ctx.arc(h[0] * CS + 26, h[1] * CS + 15, 4, 0, 7); ctx.fill();
+    }
+    function tick() {
+      if (!alive) return;
+      dir = next;
+      const h = [(snake[0][0] + dir[0] + COLS) % COLS, (snake[0][1] + dir[1] + ROWS) % ROWS]; // atravessa paredes: sem "morrer"
+      snake.unshift(h);
+      if (h[0] === egg[0] && h[1] === egg[1]) { eaten++; U.$('.score b', el).textContent = eaten; gapi.step(); if (eaten >= goal) { alive = false; draw(); setTimeout(gapi.end, 500); return; } placeEgg(); }
+      else snake.pop();
+      draw();
+    }
+    draw();
+    const iv = setInterval(tick, task.tier >= 3 ? 280 : 380);
+    return { destroy() { alive = false; clearInterval(iv); window.removeEventListener('keydown', key); } };
+  };
+
+  G.Mod = Mod;
+})();
+
+/* Interface infantil: arranque, mapa, níveis, recompensas, sessões */
+'use strict';
+(function () {
+  const U = G.U, A = G.Audio, E = () => G.Engine, C = () => G.Cat, PT = G.PT;
+  const $ = U.$, $$ = U.$$;
+
+  G.THEMES = {
+    dinos: { name: 'Parque dos dinossauros', icon: '🦕', bg: 'linear-gradient(180deg,#c8f08f 0%,#8bc34a 55%,#689f38 100%)', path: '#e8cf9f', decor: ['🌴', '🌋', '🌿', '🪨', '🦴', '🌴'], rewards: ['🦕', '🦖', '🥚', '🌋', '🌴', '🦴', '🐢', '🦎', '🐊', '🌺', '🏕️', '🦋', '🪺', '🍄'], special: '🌋' },
+    cidade: { name: 'Cidade personalizada', icon: '🏙️', bg: 'linear-gradient(180deg,#bbdefb 0%,#e3f2fd 40%,#cfd8dc 100%)', path: '#90a4ae', decor: ['🌳', '🚦', '🏠', '🌳'], rewards: ['🏠', '🏫', '🏥', '🚒', '🚓', '🚌', '🌳', '🏪', '⛲', '🎡', '🚦', '🏗️'], special: '🎡' },
+    espaco: { name: 'Planeta espacial', icon: '🚀', bg: 'linear-gradient(180deg,#1a237e 0%,#311b92 60%,#4a148c 100%)', path: '#9575cd', decor: ['⭐', '🌟', '✨', '🪐'], rewards: ['🚀', '🛸', '🪐', '🌙', '⭐', '🧑‍🚀', '🛰️', '☄️', '🌍', '👽', '🔭', '🌟'], special: '🛸' },
+    reino: { name: 'Reino mágico', icon: '🏰', bg: 'linear-gradient(180deg,#f8bbd0 0%,#e1bee7 50%,#b39ddb 100%)', path: '#fff59d', decor: ['🌸', '🍄', '🌈', '✨'], rewards: ['🏰', '🦄', '🐉', '👑', '🧚', '🌈', '🍄', '🪄', '💎', '🌸', '🦋', '🧙'], special: '🏰' },
+    piratas: { name: 'Ilha dos piratas', icon: '🏴‍☠️', bg: 'linear-gradient(180deg,#4fc3f7 0%,#81d4fa 45%,#ffe082 100%)', path: '#ffcc80', decor: ['🌴', '🐚', '🦀', '🌊'], rewards: ['⛵', '🦜', '🐙', '🏝️', '🪙', '🗺️', '🐠', '🦀', '⚓', '🐚', '🐳', '🏴‍☠️'], special: '🏝️' },
+    animais: { name: 'Mundo dos animais', icon: '🦁', bg: 'linear-gradient(180deg,#fff59d 0%,#dce775 50%,#9ccc65 100%)', path: '#d7ccc8', decor: ['🌳', '🌾', '🌻', '🪨'], rewards: ['🦁', '🐘', '🦒', '🐒', '🦓', '🐼', '🐨', '🦘', '🐧', '🦩', '🐢', '🦔'], special: '🦁' },
+    corridas: { name: 'Circuito de corridas', icon: '🏎️', bg: 'linear-gradient(180deg,#b2ebf2 0%,#a5d6a7 50%,#81c784 100%)', path: '#616161', decor: ['🏁', '🚦', '🌳', '🛞'], rewards: ['🏎️', '🚗', '🚙', '🏁', '🏆', '🚦', '🛞', '🏍️', '🚚', '🛻', '🚓', '🏟️'], special: '🏁' },
+  };
+  const PRAISE = ['Muito bem!', 'Boa!', 'Fantástico!', 'Isso mesmo!', 'Excelente!', 'Que bom trabalho!'];
+  const AVATARS = ['🦖', '🦕', '🧒', '👦', '👧', '🐲', '🐯', '🐻', '🦊', '🐸', '🤖', '🦸'];
+
+  const App = {
+    app: null, p: null, mod: null, playing: false, finishing: false,
+    root() { return document.getElementById('app'); },
+    async save() { if (App.p) await G.Store.saveProfile(App.p); },
+    applyAudio() {
+      const s = App.p ? App.p.settings : {};
+      Object.assign(A.opts, { variant: s.englishVariant || 'en-GB', voiceVol: s.voiceVol ?? 1, sfxVol: s.sfxVol ?? 0.5, rate: s.rate || 0.9 });
+    },
+    theme() { return G.THEMES[(App.p && App.p.theme) || 'dinos'] || G.THEMES.dinos; },
+    toast(msg, ms = 2500) {
+      const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+      setTimeout(() => t.classList.add('show'), 10); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, ms);
+    },
+    modal(html, opts = {}) {
+      const m = document.createElement('div'); m.className = 'modal-bg'; m.innerHTML = `<div class="modal ${opts.cls || ''}">${html}</div>`;
+      document.body.appendChild(m); const close = () => m.remove(); m.close = close;
+      if (opts.dismiss) m.addEventListener('click', e => { if (e.target === m) close(); });
+      return m;
+    },
+    confirm(msg, okLabel = 'Confirmar') {
+      return new Promise(res => {
+        const m = App.modal(`<p>${msg}</p><div class="row end"><button class="btn ghost" data-a="no">Cancelar</button><button class="btn danger" data-a="yes">${okLabel}</button></div>`);
+        $('[data-a=no]', m).onclick = () => { m.close(); res(false); };
+        $('[data-a=yes]', m).onclick = () => { m.close(); res(true); };
+      });
+    },
+    // Teclado de PIN dos pais
+    pin(title, check) {
+      return new Promise(res => {
+        let v = '';
+        const m = App.modal(`<h3>${title}</h3><div class="pindots"><i></i><i></i><i></i><i></i></div><div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '✕', 0, '⌫'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div><p class="muted small pinmsg"></p>`, { cls: 'pinbox' });
+        const dots = $$('.pindots i', m);
+        const upd = () => dots.forEach((d, i) => d.classList.toggle('on', i < v.length));
+        $$('.pinpad button', m).forEach(b => b.onclick = async () => {
+          const k = b.dataset.k;
+          if (k === '✕') { m.close(); res(null); return; }
+          if (k === '⌫') { v = v.slice(0, -1); upd(); return; }
+          if (v.length < 4) v += k; upd();
+          if (v.length === 4) {
+            if (!check || await check(v)) { m.close(); res(v); }
+            else { $('.pinmsg', m).textContent = 'PIN incorreto.'; v = ''; setTimeout(upd, 200); m.querySelector('.pindots').classList.add('shake'); setTimeout(() => m.querySelector('.pindots').classList.remove('shake'), 500); }
+          }
+        });
+      });
+    },
+    async checkPin(v) { return (await U.hash(v)) === App.app.pinHash; },
+    async parentGate() { const ok = await App.pin('Área dos pais', App.checkPin); return !!ok; },
+
+    // ---------- Arranque ----------
+    async boot() {
+      await G.Store.init();
+      App.app = await G.Store.getApp();
+      A.onSubtitle = t => { const s = $('.subtitle'); if (s) { s.textContent = t; s.classList.add('show'); clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove('show'), 4000); } };
+      if (!App.app.pinHash) return App.setup();
+      const profiles = await G.Store.listProfiles();
+      if (!profiles.length) return App.setup(1);
+      const id = profiles.some(x => x.id === App.app.activeProfile) ? App.app.activeProfile : profiles[0].id;
+      if (profiles.length > 1) return App.pickProfile(profiles);
+      await App.openProfile(id);
+    },
+    async openProfile(id) {
+      App.p = await G.Store.loadProfile(id);
+      App.app.activeProfile = id; await G.Store.saveApp(App.app);
+      if (App.p._migrationFailed) App.toast('A atualização dos dados falhou e foi reposta a cópia de segurança.', 5000);
+      App.applyAudio();
+      E().assignNext(App.p); await App.save();
+      App.route();
+    },
+    route() {
+      const m = location.hash.match(/^#\/nivel\/(\d+)/);
+      if (m) {
+        const n = +m[1]; history.replaceState(null, '', '#/');
+        if (!E().canOpen(App.p, n)) { App.toast('Esse nível ainda está bloqueado 🔒'); return App.map(); }
+        return App.openLevel(n);
+      }
+      App.map();
+    },
+    pickProfile(profiles) {
+      App.stopPlay();
+      App.root().innerHTML = `<div class="screen center-col who"><h1>Quem vai jogar?</h1><div class="profiles">${profiles.map(p => `<button class="prof" data-id="${p.id}"><span class="emo huge">${p.avatar}</span><b>${U.esc(p.name)}</b></button>`).join('')}</div></div>`;
+      $$('.prof').forEach(b => b.onclick = () => App.openProfile(b.dataset.id));
+      A.say([PT('Quem vai jogar?')]);
+    },
+
+    // ---------- Configuração inicial (pais) ----------
+    setup(step = 0) {
+      const r = App.root();
+      if (step === 0) {
+        r.innerHTML = `<div class="screen setup"><div class="card"><h1>🦕 Bem-vindos à Aventura!</h1>
+          <p>Configuração para os pais. Primeiro, escolham um PIN de 4 algarismos para proteger a área dos pais.</p>
+          <button class="btn go big" id="mkpin">Criar PIN</button></div></div>`;
+        $('#mkpin').onclick = async () => {
+          const a = await App.pin('Novo PIN'); if (!a) return;
+          const b = await App.pin('Repetir PIN'); if (!b) return;
+          if (a !== b) { App.toast('Os PIN não coincidem.'); return; }
+          App.app.pinHash = await U.hash(a); await G.Store.saveApp(App.app); App.setup(1);
+        };
+        return;
+      }
+      if (step === 1) {
+        r.innerHTML = `<div class="screen setup"><div class="card"><h2>Perfil da criança</h2>
+          <label>Nome <input id="nm" value="Afonso" maxlength="20"></label>
+          <label>Idade (define só os exercícios iniciais) <select id="age">${U.range(3, 10).map(a => `<option ${a === 5 ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+          <p>Avatar</p><div class="avatars">${AVATARS.map((a, i) => `<button class="av ${i === 0 ? 'on' : ''}" data-a="${a}">${a}</button>`).join('')}</div>
+          <p>Mundo (podem mudar depois)</p><div class="themes">${Object.entries(G.THEMES).map(([k, t], i) => `<button class="th ${i === 0 ? 'on' : ''}" data-t="${k}"><span>${t.icon}</span>${t.name}</button>`).join('')}</div>
+          <button class="btn go big" id="next">Continuar</button></div></div>`;
+        let av = AVATARS[0], th = 'dinos';
+        $$('.av').forEach(b => b.onclick = () => { $$('.av').forEach(x => x.classList.remove('on')); b.classList.add('on'); av = b.dataset.a; });
+        $$('.th').forEach(b => b.onclick = () => { $$('.th').forEach(x => x.classList.remove('on')); b.classList.add('on'); th = b.dataset.t; });
+        $('#next').onclick = async () => {
+          const p = G.Profile.create({ name: $('#nm').value.trim() || 'Afonso', age: +$('#age').value, avatar: av, theme: th });
+          await G.Store.saveProfile(p); App.app.activeProfile = p.id; await G.Store.saveApp(App.app);
+          App.p = p; App.applyAudio(); App.setup(2);
+        };
+        return;
+      }
+      r.innerHTML = `<div class="screen setup"><div class="card"><h2>Vozes</h2>${G.Parents.voiceStatusHTML()}
+        <div class="row"><button class="btn ghost" id="tpt">▶ Testar pt-PT</button><button class="btn ghost" id="ten">▶ Testar inglês</button></div>
+        <p class="muted small">Os sons isolados (LH, J, X) devem ser gravados por um adulto ou pela terapeuta na área dos pais → Sons-alvo.</p>
+        <button class="btn go big" id="go">Começar a aventura!</button></div></div>`;
+      setTimeout(() => { const s = $('.voicestatus'); if (s) s.outerHTML = G.Parents.voiceStatusHTML(); }, 800);
+      $('#tpt').onclick = () => A.say([PT('Olá! Vamos aprender a brincar.')]);
+      $('#ten').onclick = () => A.say([G.EN('Hello! Find the red balloon.')]);
+      $('#go').onclick = () => App.openProfile(App.p.id);
+    },
+
+    // ---------- Mapa ----------
+    map() {
+      App.stopPlay();
+      const p = App.p, th = App.theme(), cur = E().currentLevel(p) || E().assignNext(p);
+      if (G.Session.blocked()) return App.rest();
+      const interval = p.settings.minigameInterval;
+      const games = E().activeGames(p).length > 0;
+      // nós: atribuídos + futuros bloqueados até ao próximo minijogo (+2)
+      const nodes = p.levels.map(l => ({ n: l.n, lvl: l, state: l.done ? 'done' : 'cur' }));
+      let learnSince = E().learnSinceSpecial(p);
+      let nextSpecial = null;
+      if (games) nextSpecial = cur.kind === 'special' ? cur.n : cur.n + Math.max(0, interval - learnSince) + 1;
+      const lastN = Math.max(cur.n + 3, (nextSpecial || 0) + 2);
+      for (let n = cur.n + 1; n <= lastN; n++) nodes.push({ n, state: 'lock', special: n === nextSpecial });
+      const toGo = nextSpecial ? nextSpecial - cur.n : null;
+      const H = 120, top = 90, W = 100;
+      const xy = i => [50 + 28 * Math.sin(i * 0.85), top + i * H];
+      const height = top + nodes.length * H + 160;
+      let path = ''; nodes.forEach((nd, i) => { const [x, y] = xy(i); path += (i ? ' L ' : 'M ') + x + ' ' + y; });
+      const decorSaved = (p.rewards.decor[p.theme] || []);
+      const decoStatic = nodes.map((nd, i) => { const [x, y] = xy(i); const side = x > 50 ? -1 : 1; return `<span class="deco" style="left:${x + side * (22 + (i * 7) % 12)}%;top:${y - 30}px">${th.decor[i % th.decor.length]}</span>`; }).join('');
+      const decoWon = decorSaved.map((d, i) => { const [x, y] = xy(Math.min(i * 1.5 + 0.5, nodes.length - 1)); const side = i % 2 ? 1 : -1; return `<span class="deco won" style="left:${U.clamp(x + side * 30, 6, 94)}%;top:${y + 20}px">${d}</span>`; }).join('');
+      const nodeHTML = nodes.map((nd, i) => {
+        const [x, y] = xy(i);
+        const l = nd.lvl; const isSpecial = (l && l.kind === 'special') || nd.special;
+        let icon = '🔒', label = '';
+        if (l) {
+          if (l.kind === 'special') icon = C().minigames[l.game] ? C().minigames[l.game].icon : th.special;
+          else if (l.comp) icon = C().comps[l.comp] ? C().comps[l.comp].icon : '⭐';
+        } else if (nd.special) { icon = th.special; label = `<em>faltam ${toGo}</em>`; }
+        const avatar = nd.state === 'cur' ? `<span class="me">${p.avatar}</span>` : '';
+        return `<button class="node ${nd.state} ${isSpecial ? 'special' : ''}" data-n="${nd.n}" style="left:${x}%;top:${y}px"><span class="ic">${icon}</span><span class="nn">${nd.n}</span>${nd.state === 'done' ? '<span class="tick">⭐</span>' : ''}${avatar}${label}</button>`;
+      }).join('');
+      App.root().innerHTML = `<div class="screen mapscreen" style="background:${th.bg}">
+        <header class="bar"><span class="who"><span class="emo">${p.avatar}</span> ${U.esc(p.name)}</span>
+          <span class="stars">⭐ ${p.rewards.stars}</span>
+          ${p.rewards.pending ? `<button class="btn gift" id="gift">🎁 ${p.rewards.pending}</button>` : ''}
+          ${toGo ? `<span class="next-game" title="Próximo jogo especial">${th.special} em ${toGo}</span>` : ''}
+          <button class="gear" id="gear" aria-label="Pais (manter premido)">⚙️</button></header>
+        <div class="map" id="mapsc"><div class="track" style="height:${height}px">
+          <svg class="road" viewBox="0 0 ${W} ${height}" preserveAspectRatio="none"><path d="${path}" stroke="${th.path}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="stroke-width:26px"/><path d="${path}" stroke="rgba(255,255,255,.55)" stroke-dasharray="2 14" fill="none" vector-effect="non-scaling-stroke" style="stroke-width:4px"/></svg>
+          ${decoStatic}${decoWon}${nodeHTML}</div></div>
+        <button class="btn play big" id="playcur">▶ ${cur.kind === 'special' ? 'Jogo especial!' : 'Jogar'}</button>
+        <div class="subtitle"></div></div>`;
+      const sc = $('#mapsc'); const curEl = $('.node.cur'); if (curEl) sc.scrollTop = Math.max(0, curEl.offsetTop - sc.clientHeight / 2);
+      $$('.node').forEach(b => b.onclick = () => {
+        const n = +b.dataset.n;
+        if (b.classList.contains('lock')) { G.Audio.sfx('bad'); A.say([PT(b.classList.contains('special') ? 'Este é um jogo especial! Faltam ' + G.NUM_PT[toGo] + ' níveis.' : 'Este nível ainda está fechado.')]); return; }
+        App.openLevel(n);
+      });
+      $('#playcur').onclick = () => App.openLevel(cur.n);
+      if ($('#gift')) $('#gift').onclick = () => App.chooseReward();
+      G.Parents.bindGear($('#gear'));
+      if (toGo && !App._mapSpoken) { App._mapSpoken = true; }
+    },
+
+    chooseReward() {
+      const p = App.p, th = App.theme();
+      const owned = p.rewards.decor[p.theme] || [];
+      const r = U.rng(p.seed + p.rewards.stars * 13 + owned.length);
+      const pool = th.rewards.filter(x => !owned.includes(x)); const opts = U.sample(r, pool.length >= 3 ? pool : th.rewards, 3);
+      const m = App.modal(`<h2>Escolhe um prémio para o teu mundo!</h2><div class="opts n3">${opts.map(o => `<button class="opt" data-e="${o}"><span class="emo big">${o}</span></button>`).join('')}</div>`, { cls: 'reward' });
+      A.say([PT('Escolhe um prémio para o teu mundo!')]);
+      $$('.opt', m).forEach(b => b.onclick = async () => {
+        (p.rewards.decor[p.theme] = p.rewards.decor[p.theme] || []).push(b.dataset.e);
+        p.rewards.pending = Math.max(0, p.rewards.pending - 1); await App.save();
+        G.Audio.sfx('win'); m.close(); App.map();
+      });
+    },
+
+    // ---------- Jogar ----------
+    async openLevel(n, mode) {
+      const p = App.p;
+      if (G.Session.blocked()) return App.rest();
+      if (!E().canOpen(p, n)) { App.toast('Esse nível ainda está bloqueado 🔒'); return App.map(); }
+      const cur = E().currentLevel(p);
+      if (p.current && p.current.mode === 'adventure' && p.current.n === n) { /* retomar */ }
+      else if (cur && cur.n === n) E().buildLevel(p, cur, 'adventure');
+      else E().buildReplay(p, n);
+      await App.save();
+      App.play();
+    },
+    async startTraining(sid) { E().buildTraining(App.p, sid); await App.save(); App.play(); },
+    stopPlay() { if (App.mod) { try { App.mod.destroy(); } catch (e) { } App.mod = null; } A.stop(); App.playing = false; },
+    async play() {
+      App.stopPlay();
+      const p = App.p, cur = p.current; if (!cur) return App.map();
+      App.playing = true;
+      if (cur.kind === 'assess' && cur.idx === 0 && !cur._introDone) {
+        const comp = C().comps[cur.comp];
+        return App.introScreen({ title: 'Vamos ver o que já sabes!', say: [PT('Vamos ver o que já sabes de ' + comp.name.toLowerCase() + '. Não faz mal errar. Faz o que conseguires!')], cards: [{ html: `<span class="emo huge">${comp.icon}</span>` }] }, () => { cur._introDone = true; App.nextTask(); });
+      }
+      if (cur.kind === 'learn' && cur.idx === 0 && !cur._introDone) {
+        const key = cur.sub + ':' + cur.tier; const sub = C().subs[cur.sub];
+        if (!p.introSeen[key] && sub && sub.intro) {
+          const intro = sub.intro(cur.tier, E().ctxFor(p));
+          return App.introScreen(intro, async () => { p.introSeen[key] = Date.now(); cur._introDone = true; await App.save(); App.nextTask(); });
+        }
+      }
+      App.nextTask();
+    },
+    introScreen(intro, onGo) {
+      App.root().innerHTML = `<div class="screen intro"><header class="bar"><button class="btn icon" id="home">🏠</button><span class="ttl">${U.esc(intro.title)}</span><button class="btn icon" id="rep">🔊</button></header>
+        <div class="introcards">${(intro.cards || []).map((c, i) => `<button class="icard" data-i="${i}">${c.html}${c.say ? '<span class="spk">🔊</span>' : ''}</button>`).join('')}</div>
+        <button class="btn go big" id="go">Vamos jogar! ▶</button><div class="subtitle"></div></div>`;
+      $$('.icard').forEach(b => b.onclick = () => { const c = intro.cards[+b.dataset.i]; if (c.say) A.say(c.say); b.classList.add('seen'); });
+      $('#rep').onclick = () => A.say(intro.say);
+      $('#home').onclick = () => App.map();
+      $('#go').onclick = () => { A.stop(); onGo(); };
+      setTimeout(() => A.say(intro.say), 250);
+    },
+    async nextTask() {
+      const p = App.p, cur = p.current;
+      if (!cur) return App.map();
+      let task;
+      if (cur.kind === 'assess') {
+        task = cur.tasks[cur.idx];
+        if (!task) task = E().nextAssessTask(p);
+        if (!task) return App.finishLevel();
+        await App.save();
+      } else {
+        task = cur.tasks[cur.idx];
+        if (!task) return App.finishLevel();
+      }
+      if (G.Session.mustStop()) return App.rest();
+      App.renderTask(task);
+    },
+    renderTask(task) {
+      const p = App.p, cur = p.current;
+      const total = cur.kind === 'assess' ? Math.max(cur.tasks.length, cur.assess.subs.length * 2) : cur.tasks.length;
+      const comp = cur.comp ? C().comps[cur.comp] : null;
+      const modeTag = cur.mode === 'training' ? '<span class="tag">Treino</span>' : cur.mode === 'replay' ? '<span class="tag">Repetir</span>' : '';
+      App.root().innerHTML = `<div class="screen play" style="--accent:${comp ? comp.color : '#ff7043'}">
+        <header class="bar"><button class="btn icon" id="home" aria-label="Mapa">🏠</button>
+          <span class="prog">${U.range(1, total).map(i => `<i class="${i <= cur.idx ? 'on' : ''} ${i === cur.idx + 1 ? 'now' : ''}"></i>`).join('')}</span>${modeTag}
+          ${task.module !== 'game' && cur.kind !== 'assess' ? '<button class="btn icon" id="help" aria-label="Pista">💡</button>' : ''}
+          ${cur.kind === 'learn' ? '<button class="btn icon" id="learn" aria-label="Aprender">❓</button>' : ''}
+          <button class="btn icon" id="rep" aria-label="Ouvir">🔊</button></header>
+        <div class="instr">${p.settings.readingMode || task.module === 'game' ? '' : ''}<span>${U.esc(task.text || '')}</span></div>
+        <div class="area" id="area"></div><div class="subtitle"></div><div class="fb" id="fb"></div></div>`;
+      const st = { errors: 0, hints: 0, demo: false, first: true };
+      const area = $('#area');
+      const sayInstr = () => A.say(task.module === 'game' ? [PT(C().minigames[task.game].name + '!')] : task.say);
+      let done = false;
+      const api = {
+        say: segs => A.say(segs),
+        step: () => G.Audio.sfx('tap'),
+        ok: async () => {
+          if (done) return; done = true;
+          G.Audio.sfx('ok');
+          const msg = cur.kind === 'assess' ? 'Boa!' : U.pick(Math.random, PRAISE);
+          App.feedback('⭐', msg);
+          await A.say([PT(msg)]);
+          await App.taskDone(task, st);
+        },
+        bad: async (msg) => {
+          if (done) return;
+          st.errors++; st.first = false; G.Audio.sfx('bad');
+          if (cur.kind === 'assess') { done = true; App.feedback('🙂', 'Boa tentativa!'); if (App.mod.reveal) App.mod.reveal(); await A.say([PT('Boa tentativa! Vamos ao próximo.')]); await U.sleep(600); return App.taskDone(task, st); }
+          if (st.errors === 2) { st.hints++; App.feedback('💡', 'Uma pista!'); await A.say([PT(msg || 'Vou dar-te uma pista.')]); await App.mod.hint(1); return; }
+          if (st.errors >= 3 && !st.demo) { st.demo = true; App.feedback('👀', 'Vamos ver juntos'); await A.say([PT('Vamos ver juntos.')]); await App.mod.hint(2); return; }
+          App.feedback('🙂', msg || 'Tenta outra vez'); A.say([PT(msg || 'Tenta outra vez.')]);
+        },
+      };
+      App.mod = G.Mod[task.module](task, area, api);
+      $('#home').onclick = async () => { await App.save(); App.map(); };
+      $('#rep').onclick = sayInstr;
+      if ($('#help')) $('#help').onclick = async () => { st.hints++; st.first = false; await App.mod.hint(st.hints >= 2 ? 2 : 1); if (st.hints >= 2) st.demo = true; };
+      if ($('#learn')) $('#learn').onclick = () => { const sub = C().subs[cur.sub]; if (sub && sub.intro) App.introScreen(sub.intro(cur.tier, E().ctxFor(p)), () => App.renderTask(task)); };
+      setTimeout(sayInstr, 200);
+    },
+    feedback(icon, msg) {
+      const f = $('#fb'); if (!f) return;
+      f.innerHTML = `<span class="emo">${icon}</span><b>${U.esc(msg)}</b>`; f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
+    },
+    async taskDone(task, st) {
+      const p = App.p, cur = p.current;
+      if (cur.kind !== 'special') E().recordTask(p, task, st, cur.mode);
+      cur.stats.push(st);
+      if (cur.kind === 'assess') E().assessAnswer(p, st.first);
+      cur.idx++;
+      G.Session.touch();
+      await App.save();
+      await U.sleep(450);
+      if (!App.playing) return;
+      App.nextTask();
+    },
+    async finishLevel() {
+      const p = App.p; const cur = p.current; const kind = cur.kind; const mode = cur.mode;
+      const out = E().completeLevel(p);
+      await App.save();
+      App.stopPlay();
+      G.Audio.sfx('win');
+      const msg = mode === 'training' ? 'Treino concluído!' : kind === 'special' ? 'Jogo especial concluído!' : kind === 'assess' ? 'Já sabemos por onde começar!' : 'Nível concluído!';
+      App.root().innerHTML = `<div class="screen done center-col" style="background:${App.theme().bg}"><div class="burst">⭐</div><h1>${msg}</h1>
+        ${mode === 'adventure' ? `<p class="stars big">⭐ ${p.rewards.stars}</p>` : ''}
+        <div class="row center">${out.reward ? '<button class="btn gift big" id="gift">🎁 Prémio!</button>' : ''}
+        ${mode === 'training' ? '<button class="btn go big" id="parents">Voltar aos pais</button>' : `<button class="btn ghost big" id="map">🗺️ Mapa</button>${G.Session.mustStop() ? '' : '<button class="btn go big" id="next">Continuar ▶</button>'}`}</div><div class="subtitle"></div></div>`;
+      A.say([PT(msg + (out.reward ? ' Ganhaste um prémio!' : ''))]);
+      if ($('#gift')) $('#gift').onclick = () => App.chooseReward();
+      if ($('#map')) $('#map').onclick = () => App.map();
+      if ($('#next')) $('#next').onclick = () => { const c = E().currentLevel(p); App.openLevel(c.n); };
+      if ($('#parents')) $('#parents').onclick = () => G.Parents.open(true);
+      if (G.Session.mustStop()) setTimeout(() => App.rest(), 2500);
+    },
+    rest() {
+      App.stopPlay();
+      App.root().innerHTML = `<div class="screen rest center-col" style="background:${App.theme().bg}"><div class="burst">😴</div><h1>Hora de descansar!</h1>
+        <p>O teu progresso está guardado. Até à próxima aventura!</p>
+        <button class="btn ghost" id="ext">Pais: prolongar</button><button class="gear" id="gear">⚙️</button></div>`;
+      A.say([PT('Hora de descansar! O teu progresso está guardado. Até à próxima aventura!')]);
+      $('#ext').onclick = async () => { if (await App.parentGate()) { G.Session.extend(10); await App.save(); App.map(); } };
+      G.Parents.bindGear($('#gear'));
+    },
+  };
+
+  // ---------- Sessão: pausa sugerida e limite de tempo (A.8) ----------
+  const BREAK_MS = 60 * 60 * 1000; // após 1 hora sem jogar começa uma nova sessão
+  const Session = {
+    timer: null,
+    start() {
+      if (Session.timer) clearInterval(Session.timer);
+      Session.timer = setInterval(Session.tick, 1000);
+    },
+    s() { return App.p && App.p.session; },
+    touch() { const s = Session.s(); if (s) s.lastTs = Date.now(); },
+    tick() {
+      const p = App.p; if (!p || document.hidden || G.Parents.isOpen) return;
+      const s = p.session; const now = Date.now();
+      if (!s.lastTs || now - s.lastTs > BREAK_MS) { Object.assign(s, { start: now, activeMs: 0, extraMs: 0, pauseShown: false, ended: false }); }
+      if (now - s.lastTs < 5000) s.activeMs += Math.min(1000, now - s.lastTs);
+      s.lastTs = now;
+      if (s.activeMs % 15000 < 1000) App.save();
+      const st = p.settings;
+      if (st.pauseOn && !s.pauseShown && s.activeMs > st.pauseMin * 60000 && App.playing) {
+        s.pauseShown = true;
+        const m = App.modal(`<h2>Queres fazer uma pausa? 🧃</h2><p>Já jogaste bastante. O progresso fica guardado.</p><div class="row center"><button class="btn ghost big" data-a="pause">Pausa</button><button class="btn go big" data-a="go">Continuar</button></div>`);
+        A.say([PT('Queres fazer uma pausa? O teu progresso fica guardado.')]);
+        $('[data-a=go]', m).onclick = () => m.close();
+        $('[data-a=pause]', m).onclick = async () => { m.close(); await App.save(); App.map(); };
+      }
+      if (st.limitOn && s.activeMs > (st.limitMin - 1) * 60000 + s.extraMs && !s.warned) { s.warned = true; if (App.playing) A.say([PT('Falta pouco para descansar. Vamos acabar este desafio.')], { queue: true }); }
+      if (st.limitOn && Session.limitReached() && App.playing && !App.finishing) {
+        App.finishing = true;
+        setTimeout(() => { App.finishing = false; if (App.playing && Session.limitReached()) { s.ended = true; App.save(); App.rest(); } }, st.graceMin * 60000);
+      }
+    },
+    limitReached() { const p = App.p; if (!p || !p.settings.limitOn) return false; const s = p.session; return s.activeMs >= p.settings.limitMin * 60000 + s.extraMs && (Date.now() - s.lastTs) < BREAK_MS; },
+    mustStop() { return Session.limitReached(); }, // não iniciar outro nível/tarefa após o limite
+    blocked() { return Session.limitReached(); },
+    extend(min) { const s = Session.s(); s.extraMs += min * 60000; s.ended = false; s.warned = false; },
+  };
+  G.Session = Session;
+  G.App = App;
+  G.AVATARS = AVATARS;
+})();
+
+/* Área reservada aos pais: resumo, competências, treino, sons-alvo, definições, perfis, dados */
+'use strict';
+(function () {
+  const U = G.U, A = G.Audio, E = () => G.Engine, C = () => G.Cat, App = () => G.App, PT = G.PT;
+  const $ = U.$, $$ = U.$$;
+  const PRIO = [['0', 'Desativada'], ['1', 'Reduzida'], ['2', 'Normal'], ['3', 'Elevada']];
+  const prioSel = (v, attrs) => `<select ${attrs}>${PRIO.map(([k, l]) => `<option value="${k}" ${+k === +v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+
+  const P = {
+    isOpen: false, tab: 'resumo',
+    voiceStatusHTML() {
+      const s = A.status();
+      const li = (ok, txt) => `<li class="${ok ? 'ok' : 'bad'}">${ok ? '✅' : '⚠️'} ${txt}</li>`;
+      return `<ul class="voicestatus">${!s.supported ? li(false, 'Este navegador não suporta voz sintetizada.') : ''}
+        ${li(!!s.pt, s.pt ? 'Voz pt-PT: ' + U.esc(s.pt) + (s.ptOffline ? ' (offline)' : ' (pode precisar de internet)') : 'Sem voz português (Portugal). Instalem em Definições Android → Texto para voz → Google → Instalar dados de voz → Português (Portugal). O jogo não usa pt-BR.')}
+        ${li(!!s.en && s.enExact, s.en ? 'Voz inglesa: ' + U.esc(s.en) + (s.enExact ? '' : ' — não é a variante escolhida') : 'Sem voz inglesa instalada.')}</ul>`;
+    },
+    bindGear(btn) {
+      if (!btn) return;
+      let t = null;
+      const start = e => { e.preventDefault(); btn.classList.add('holding'); t = setTimeout(async () => { btn.classList.remove('holding'); if (await App().parentGate()) P.open(); }, 1500); };
+      const stop = () => { clearTimeout(t); btn.classList.remove('holding'); };
+      btn.addEventListener('pointerdown', start); btn.addEventListener('pointerup', stop); btn.addEventListener('pointerleave', stop);
+      btn.addEventListener('click', e => { e.preventDefault(); App().toast('Pais: mantenham premido ⚙️'); });
+    },
+    open(fromTraining) {
+      App().stopPlay(); P.isOpen = true;
+      if (fromTraining) P.tab = 'competencias';
+      P.render();
+    },
+    close() { P.isOpen = false; App().save(); App().map(); },
+    render() {
+      const p = App().p;
+      const tabs = [['resumo', 'Resumo'], ['competencias', 'Competências'], ['sons', 'Sons-alvo'], ['definicoes', 'Definições'], ['historico', 'Histórico'], ['perfis', 'Perfis'], ['dados', 'Dados']];
+      App().root().innerHTML = `<div class="screen parents"><header class="pbar"><b>Área dos pais · ${U.esc(p.name)}</b><button class="btn go" id="pclose">Voltar ao jogo</button></header>
+        <nav class="ptabs">${tabs.map(([k, l]) => `<button class="${k === P.tab ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</nav><main class="pbody" id="pbody"></main></div>`;
+      $('#pclose').onclick = P.close;
+      $$('.ptabs button').forEach(b => b.onclick = () => { P.tab = b.dataset.t; P.render(); });
+      P[P.tab]($('#pbody'), p);
+    },
+    async persist(msg) { await App().save(); if (msg) App().toast(msg); },
+
+    // ---------- Resumo ----------
+    resumo(el, p) {
+      const S = E().summary(p); const subs = C().subs;
+      const rowsEv = (arr, cls) => arr.length ? `<ul class="${cls}">${arr.map(x => `<li><b>${subs[x.sid].name}</b> <span class="muted">(${C().comps[subs[x.sid].comp].name})</span> — ${x.ev.auto}/${x.ev.n} sem ajuda, ${x.ev.assisted}/${x.ev.n} com ajuda</li>`).join('')}</ul>` : '<p class="muted">Ainda sem evidência suficiente (são precisos alguns níveis por categoria).</p>';
+      const fam = (S.diff.length ? S.diff : S.cons).slice(0, 4).map(x => `<li><b>${subs[x.sid].name}:</b> ${subs[x.sid].family || ''}</li>`).join('');
+      const done = p.levels.filter(l => l.done).length;
+      const dist = E().distribution(p);
+      el.innerHTML = `<div class="cards">
+        <section class="pcard"><h3>Visão geral</h3><p>Níveis concluídos: <b>${done}</b> · Estrelas: <b>${p.rewards.stars}</b> · Itens a rever: <b>${S.pending}</b></p>
+          <p class="muted small">Distribuição estimada (não é uma percentagem exata — a alternância e a revisão alteram-na): ${dist.map(d => `${C().comps[d.comp].icon} ${d.pct}%`).join(' · ')}</p></section>
+        <section class="pcard ok"><h3>✅ Consolidado</h3>${rowsEv(S.cons, 'good')}</section>
+        <section class="pcard warn"><h3>🌱 A precisar de mais treino</h3>${rowsEv(S.diff, 'hard')}</section>
+        <section class="pcard"><h3>💡 Sugestões</h3>${S.sugg.length ? S.sugg.map((s, i) => `<div class="sugg"><span>${s.text}</span><button class="btn go sm" data-acc="${i}">Aceitar</button><button class="btn ghost sm" data-rej="${i}">Rejeitar</button></div>`).join('') : '<p class="muted">Sem sugestões neste momento.</p>'}</section>
+        <section class="pcard"><h3>🏡 Atividades para fazer em família</h3><ul>${fam || Object.values(subs).filter(s => E().subActive(p, s.id)).slice(0, 3).map(s => `<li><b>${s.name}:</b> ${s.family || ''}</li>`).join('')}</ul></section>
+        <section class="pcard"><h3>🔊 Vozes</h3>${P.voiceStatusHTML()}</section>
+        <p class="muted small">Estas indicações resumem a utilização do jogo. Não são um diagnóstico nem uma comparação com outras crianças.</p></div>`;
+      $$('[data-acc]', el).forEach(b => b.onclick = async () => { const s = S.sugg[+b.dataset.acc]; s.apply(); p.dismissed[s.key] = Date.now(); await P.persist('Sugestão aplicada aos próximos níveis.'); P.render(); });
+      $$('[data-rej]', el).forEach(b => b.onclick = async () => { p.dismissed[S.sugg[+b.dataset.rej].key] = Date.now(); await P.persist(); P.render(); });
+    },
+
+    // ---------- Competências ----------
+    competencias(el, p) {
+      const comps = C().compOrder;
+      el.innerHTML = `<p class="muted small">Prioridade decide a frequência (reduzida = 1, normal = 2, elevada = 3). A dificuldade (escalão) é independente e ajusta-se sozinha em modo automático. As alterações aplicam-se aos próximos níveis.</p>
+        <div id="activeWarn"></div>
+        ${comps.map(cid => {
+          const c = C().comps[cid]; const ass = p.assessed[cid];
+          return `<details class="comp" ${P.openComp === cid ? 'open' : ''} data-c="${cid}"><summary><span class="emo">${c.icon}</span><b>${c.name}</b>${prioSel(p.prio[cid], `data-cp="${cid}"`)}</summary>
+          <div class="subs">${c.subs.map(sid => P.subRow(p, sid)).join('')}
+          <div class="row"><span class="muted small">Avaliação inicial: ${ass ? 'feita a ' + U.fmtDate(ass.ts) : 'por fazer'}</span><button class="btn ghost sm" data-reassess="${cid}">Repetir avaliação</button></div></div></details>`;
+        }).join('')}`;
+      P.warnActive(p);
+      $$('details.comp', el).forEach(d => d.addEventListener('toggle', () => { if (d.open) P.openComp = d.dataset.c; }));
+      $$('[data-cp]', el).forEach(s => { s.onclick = e => e.stopPropagation(); s.onchange = async () => {
+        const old = p.prio[s.dataset.cp]; p.prio[s.dataset.cp] = +s.value;
+        if (!E().activeComps(p).length) { p.prio[s.dataset.cp] = old; s.value = old; App().toast('Tem de ficar pelo menos uma competência ativa.'); return; }
+        p.prioLog.push({ ts: Date.now(), comp: s.dataset.cp, from: old, to: +s.value }); await P.persist('Prioridade atualizada.'); P.warnActive(p);
+      }; });
+      $$('[data-sp]', el).forEach(s => s.onchange = async () => {
+        const sid = s.dataset.sp; const old = p.subPrio[sid]; p.subPrio[sid] = +s.value;
+        if (!E().activeComps(p).length) { p.subPrio[sid] = old; s.value = old; App().toast('Tem de ficar pelo menos uma competência ativa.'); return; }
+        await P.persist(+s.value === 0 ? 'Desativada. O histórico mantém-se.' : 'Atualizado.'); P.warnActive(p);
+      });
+      $$('[data-mode]', el).forEach(s => s.onchange = async () => { const t = p.tiers[s.dataset.mode]; t.mode = s.value; await P.persist(); P.render(); });
+      $$('[data-tier]', el).forEach(s => s.onchange = async () => {
+        const sid = s.dataset.tier; const nt = +s.value; const adv = E().tierAdvice(p, sid, nt);
+        const go = adv.level !== 'warn' || await App().confirm(adv.msg + '<br><br>Querem mesmo mudar?', 'Mudar mesmo assim');
+        if (!go) { s.value = p.tiers[sid].tier; return; }
+        p.tierLog.push({ ts: Date.now(), sub: sid, from: p.tiers[sid].tier, to: nt, why: 'manual (pais)' });
+        p.tiers[sid].tier = nt; p.tiers[sid].auto = 0; p.tiers[sid].help = 0;
+        await P.persist(adv.level === 'warn' ? 'Escalão alterado.' : adv.msg);
+      });
+      $$('[data-train]', el).forEach(b => b.onclick = () => { P.isOpen = false; App().startTraining(b.dataset.train); });
+      $$('[data-reassess]', el).forEach(b => b.onclick = async () => { delete p.assessed[b.dataset.reassess]; await P.persist('A avaliação será repetida quando esta competência voltar a aparecer na aventura.'); P.render(); });
+    },
+    warnActive(p) {
+      const w = $('#activeWarn'); if (!w) return;
+      const n = E().activeComps(p).length;
+      w.innerHTML = n === 1 ? '<p class="alert">⚠️ Só há uma competência ativa: não será possível alternar entre áreas.</p>' : '';
+    },
+    subRow(p, sid) {
+      const s = C().subs[sid]; const t = p.tiers[sid]; const st = p.stats[sid] || {}; const ev = E().evidence(p, sid);
+      const reading = s.reading && !p.settings.readingMode;
+      return `<div class="subrow ${p.subPrio[sid] ? '' : 'off'}">
+        <div class="sname"><b>${s.name}</b>${s.therapist ? ' <span class="tag th" title="Validar com a terapeuta">terapeuta</span>' : ''}${reading ? ' <span class="tag">requer modo leitura</span>' : ''}
+          <div class="muted small">${st.levels || 0} níveis · ${U.pct(st.first || 0, st.tasks || 0)}% à 1.ª · ${st.hinted || 0} com pista · recentes: ${ev.auto}/${ev.n} autónomos</div></div>
+        <label>Prioridade ${prioSel(p.subPrio[sid], `data-sp="${sid}"`)}</label>
+        <label>Modo <select data-mode="${sid}"><option value="auto" ${t.mode === 'auto' ? 'selected' : ''}>Automático</option><option value="manual" ${t.mode === 'manual' ? 'selected' : ''}>Manual</option></select></label>
+        <label>Escalão <select data-tier="${sid}">${U.range(1, s.maxTier).map(k => `<option ${k === t.tier ? 'selected' : ''}>${k}</option>`).join('')}</select> <span class="muted">/ ${s.maxTier}</span></label>
+        <button class="btn ghost sm" data-train="${sid}" ${p.subPrio[sid] ? '' : 'disabled'}>▶ Treinar</button></div>`;
+    },
+
+    // ---------- Sons-alvo (gravações) ----------
+    async sons(el, p) {
+      const keys = Object.keys(G.TARGET_SOUNDS);
+      const have = {}; for (const k of keys) have[k] = !!(await G.Store.getMedia(p.id, 'som_' + k));
+      el.innerHTML = `<p>Para fonemas isolados, a voz sintetizada não é fiável (pode dizer o nome da letra ou acrescentar vogais). Gravem aqui o som-alvo, idealmente como indicado pela terapeuta. As gravações ficam só neste tablet e entram nas cópias de segurança. Sem gravação, o jogo usa palavras de exemplo.</p>
+        ${keys.map(k => { const S = G.TARGET_SOUNDS[k]; return `<div class="pcard rec"><h3>${S.name}</h3><p class="muted small">Exemplos: ${S.exWords.join(', ')} · Ativo: ${E().subActive(p, 'fon.som_' + k) ? 'sim' : 'não'}</p>
+          <div class="row"><button class="btn go sm" data-rec="${k}">⏺ Gravar</button><button class="btn ghost sm" data-play="${k}" ${have[k] ? '' : 'disabled'}>▶ Ouvir</button><button class="btn ghost sm" data-del="${k}" ${have[k] ? '' : 'disabled'}>🗑 Apagar</button><span class="muted small">${have[k] ? '✅ Gravado' : 'Sem gravação'}</span></div></div>`; }).join('')}
+        <p class="muted small">Recomendação da especificação: confirmar com a terapeuta os objetivos antes de ativar estes conteúdos (Competências → Sons e palavras).</p>`;
+      let rec = null;
+      $$('[data-rec]', el).forEach(b => b.onclick = async () => {
+        const k = b.dataset.rec;
+        if (rec) { rec.stop(); return; }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const chunks = []; rec = new MediaRecorder(stream);
+          rec.ondataavailable = e => chunks.push(e.data);
+          rec.onstop = async () => { stream.getTracks().forEach(t => t.stop()); rec = null; await G.Store.putMedia(p.id, 'som_' + k, new Blob(chunks, { type: chunks[0] ? chunks[0].type : 'audio/webm' })); App().toast('Gravação guardada.'); P.render(); };
+          rec.start(); b.textContent = '⏹ Parar'; setTimeout(() => rec && rec.state === 'recording' && rec.stop(), 5000);
+        } catch (e) { App().toast('Não foi possível usar o microfone.'); }
+      });
+      $$('[data-play]', el).forEach(b => b.onclick = async () => { const bl = await G.Store.getMedia(p.id, 'som_' + b.dataset.play); if (bl) A.say([{ blob: bl }]); });
+      $$('[data-del]', el).forEach(b => b.onclick = async () => { if (await App().confirm('Apagar esta gravação?', 'Apagar')) { await G.Store.deleteMedia(p.id, 'som_' + b.dataset.del); P.render(); } });
+    },
+
+    // ---------- Definições ----------
+    definicoes(el, p) {
+      const s = p.settings; const games = C().minigames;
+      el.innerHTML = `<div class="form">
+        <label>Idade <select id="age">${U.range(3, 10).map(a => `<option ${a === p.age ? 'selected' : ''}>${a}</option>`).join('')}</select><span class="muted small">Define só os exercícios iniciais; a progressão não fica limitada.</span></label>
+        <label>Mundo <select id="theme">${Object.entries(G.THEMES).map(([k, t]) => `<option value="${k}" ${k === p.theme ? 'selected' : ''}>${t.icon} ${t.name}</option>`).join('')}</select><span class="muted small">Mudar de mundo mantém níveis, estrelas e decorações de cada mundo.</span></label>
+        <label>Avatar <span class="avatars">${G.AVATARS.map(a => `<button class="av ${a === p.avatar ? 'on' : ''}" data-a="${a}">${a}</button>`).join('')}</span></label>
+        <label>Inglês <select id="variant"><option value="en-GB" ${s.englishVariant === 'en-GB' ? 'selected' : ''}>Britânico (en-GB)</option><option value="en-US" ${s.englishVariant === 'en-US' ? 'selected' : ''}>Americano (en-US)</option></select></label>
+        <label><input type="checkbox" id="reading" ${s.readingMode ? 'checked' : ''}> Modo leitura (ativa exercícios que exigem ler)</label>
+        <label><input type="checkbox" id="assess" ${s.assessOn ? 'checked' : ''}> Avaliação inicial em cada competência nova</label>
+        <label>Jogo especial a cada <select id="interval">${[2, 3, 4, 5].map(k => `<option ${k === s.minigameInterval ? 'selected' : ''}>${k}</option>`).join('')}</select> níveis <span class="muted small">(afeta só níveis futuros ainda não atribuídos)</span></label>
+        <fieldset><legend>Jogos especiais ativos</legend>${Object.values(games).map(g => `<label><input type="checkbox" data-g="${g.id}" ${s.minigamesOn[g.id] ? 'checked' : ''}> ${g.icon} ${g.name}</label>`).join('')}
+          <label>Favorito <select id="fav"><option value="">—</option>${Object.values(games).map(g => `<option value="${g.id}" ${s.favGame === g.id ? 'selected' : ''}>${g.name}</option>`).join('')}</select></label></fieldset>
+        <fieldset><legend>Tempo</legend>
+          <label><input type="checkbox" id="pauseOn" ${s.pauseOn ? 'checked' : ''}> Sugerir pausa após <input type="number" id="pauseMin" min="5" max="60" value="${s.pauseMin}"> min</label>
+          <label><input type="checkbox" id="limitOn" ${s.limitOn ? 'checked' : ''}> Limite de sessão <input type="number" id="limitMin" min="5" max="120" value="${s.limitMin}"> min, margem <input type="number" id="graceMin" min="0" max="10" value="${s.graceMin}"> min</label>
+          <p class="muted small">Tempo desta sessão: ${Math.round(p.session.activeMs / 60000)} min. Uma nova sessão começa após 1 hora sem jogar.</p>
+          <button class="btn ghost sm" id="extend">Prolongar sessão +10 min</button></fieldset>
+        <fieldset><legend>Som</legend>
+          <label>Volume da voz <input type="range" id="voiceVol" min="0" max="1" step="0.1" value="${s.voiceVol}"></label>
+          <label>Volume dos efeitos <input type="range" id="sfxVol" min="0" max="1" step="0.1" value="${s.sfxVol}"></label>
+          <label>Velocidade da voz <input type="range" id="rate" min="0.6" max="1.1" step="0.05" value="${s.rate}"></label>
+          ${P.voiceStatusHTML()}<div class="row"><button class="btn ghost sm" id="tpt">▶ pt-PT</button><button class="btn ghost sm" id="ten">▶ Inglês</button></div></fieldset>
+        <button class="btn ghost" id="chpin">Mudar PIN</button></div>`;
+      const save = async (msg) => { App().applyAudio(); await P.persist(msg || 'Guardado.'); };
+      $('#age').onchange = e => { p.age = +e.target.value; save(); };
+      $('#theme').onchange = e => { p.theme = e.target.value; save('Mundo alterado. Progresso mantido.'); };
+      $$('.av', el).forEach(b => b.onclick = e => { e.preventDefault(); p.avatar = b.dataset.a; save(); P.render(); });
+      $('#variant').onchange = e => { s.englishVariant = e.target.value; save(); };
+      $('#reading').onchange = e => { s.readingMode = e.target.checked; if (s.readingMode && !p.subPrio['ing.palavras']) p.subPrio['ing.palavras'] = 2; save(); };
+      $('#assess').onchange = e => { s.assessOn = e.target.checked; save(); };
+      $('#interval').onchange = e => { s.minigameInterval = +e.target.value; save('Aplica-se aos próximos níveis.'); };
+      $$('[data-g]', el).forEach(c => c.onchange = () => { s.minigamesOn[c.dataset.g] = c.checked; save(); });
+      $('#fav').onchange = e => { s.favGame = e.target.value || null; save(); };
+      $('#pauseOn').onchange = e => { s.pauseOn = e.target.checked; save(); };
+      $('#pauseMin').onchange = e => { s.pauseMin = U.clamp(+e.target.value || 12, 5, 60); save(); };
+      $('#limitOn').onchange = e => { s.limitOn = e.target.checked; save(); };
+      $('#limitMin').onchange = e => { s.limitMin = U.clamp(+e.target.value || 20, 5, 120); save(); };
+      $('#graceMin').onchange = e => { s.graceMin = U.clamp(+e.target.value || 0, 0, 10); save(); };
+      $('#extend').onclick = () => { G.Session.extend(10); save('Sessão prolongada 10 minutos.'); };
+      ['voiceVol', 'sfxVol', 'rate'].forEach(k => $('#' + k).onchange = e => { s[k] = +e.target.value; save(); });
+      $('#tpt').onclick = () => A.say([PT('Olá! Toca no número certo.')]);
+      $('#ten').onclick = () => A.say([G.EN('Find the blue balloon')]);
+      $('#chpin').onclick = async () => { const a = await App().pin('Novo PIN'); if (!a) return; const b = await App().pin('Repetir PIN'); if (a !== b) return App().toast('Os PIN não coincidem.'); App().app.pinHash = await U.hash(a); await G.Store.saveApp(App().app); App().toast('PIN alterado.'); };
+    },
+
+    // ---------- Histórico ----------
+    historico(el, p) {
+      const subs = C().subs;
+      const h = p.history.slice(-40).reverse();
+      const modeL = { adventure: 'Aventura', training: 'Treino', replay: 'Repetição' };
+      el.innerHTML = `<h3>Últimos níveis</h3><table class="tbl"><tr><th>Data</th><th>Tipo</th><th>Conteúdo</th><th>Esc.</th><th>1.ª tentativa</th><th>Erros</th><th>Pistas</th><th>Resultado</th></tr>
+        ${h.map(x => `<tr><td>${U.fmtDate(x.ts)}</td><td>${x.kind === 'assess' ? 'Avaliação' : x.kind === 'special' ? 'Jogo especial' : modeL[x.mode]}</td><td>${x.sub && subs[x.sub] ? subs[x.sub].name : x.game ? C().minigames[x.game].name : x.comp ? C().comps[x.comp].name : '—'}</td><td>${x.tier || ''}</td><td>${x.first}/${x.tasks}</td><td>${x.errors}</td><td>${x.hints + x.demos}</td><td>${x.kind === 'special' ? '—' : x.autonomous ? 'Autónomo' : x.assisted ? 'Assistido' : 'Com novas tentativas'}</td></tr>`).join('')}</table>
+        <h3>Evolução dos escalões</h3><ul>${p.tierLog.slice(-20).reverse().map(t => `<li>${U.fmtDate(t.ts)} — ${subs[t.sub] ? subs[t.sub].name : t.sub}: ${t.from} → ${t.to} (${t.why})</li>`).join('') || '<li class="muted">Sem alterações ainda.</li>'}</ul>`;
+    },
+
+    // ---------- Perfis ----------
+    async perfis(el, p) {
+      const list = await G.Store.listProfiles();
+      el.innerHTML = `<div class="profiles-list">${list.map(x => `<div class="pcard prow"><span class="emo big">${x.avatar}</span><b>${U.esc(x.name)}</b> <span class="muted">${x.age} anos · ${(x.levels || []).filter(l => l.done).length} níveis</span>
+        ${x.id === p.id ? '<span class="tag">ativo</span>' : `<button class="btn ghost sm" data-sw="${x.id}">Mudar para este</button>`}
+        <button class="btn danger sm" data-rm="${x.id}">Remover</button></div>`).join('')}</div>
+        <div class="pcard"><h3>Novo perfil</h3><label>Nome <input id="nn" maxlength="20"></label><label>Idade <select id="na">${U.range(3, 10).map(a => `<option ${a === 5 ? 'selected' : ''}>${a}</option>`).join('')}</select></label><button class="btn go" id="add">Criar</button></div>`;
+      $$('[data-sw]', el).forEach(b => b.onclick = async () => { await App().save(); P.isOpen = false; App().openProfile(b.dataset.sw); });
+      $$('[data-rm]', el).forEach(b => b.onclick = async () => {
+        if (list.length === 1) return App().toast('Tem de existir pelo menos um perfil.');
+        if (!await App().confirm('Remover este perfil e todo o seu progresso? Sugerimos exportar uma cópia antes. Esta ação não pode ser desfeita.', 'Remover')) return;
+        if (!await App().parentGate()) return;
+        await G.Store.deleteProfile(b.dataset.rm);
+        if (b.dataset.rm === p.id) { const rest = await G.Store.listProfiles(); P.isOpen = false; return App().openProfile(rest[0].id); }
+        P.render();
+      });
+      $('#add').onclick = async () => {
+        const name = $('#nn').value.trim(); if (!name) return App().toast('Escrevam um nome.');
+        const np = G.Profile.create({ name, age: +$('#na').value, avatar: G.AVATARS[list.length % G.AVATARS.length], theme: 'dinos' });
+        await G.Store.saveProfile(np); App().toast('Perfil criado.'); P.render();
+      };
+    },
+
+    // ---------- Dados ----------
+    async dados(el, p) {
+      const bks = (await G.Store.listBackups()).filter(b => b.profileId === p.id).slice(-5).reverse();
+      el.innerHTML = `<div class="pcard"><h3>Cópia de segurança</h3><p>Guarda o progresso, definições e gravações deste perfil num ficheiro (para recuperar ou mudar de tablet).</p>
+          <button class="btn go" id="exp">⬇ Exportar perfil</button> <label class="btn ghost">⬆ Importar ficheiro<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+        <div class="pcard"><h3>Cópias automáticas</h3><p class="muted small">São criadas antes de cada atualização de dados e de cada importação.</p>
+          <ul>${bks.map(b => `<li>${U.fmtDate(b.ts)} — ${b.key.split(':')[0]} <button class="btn ghost sm" data-restore="${b.key}">Repor</button></li>`).join('') || '<li class="muted">Nenhuma.</li>'}</ul></div>
+        <div class="pcard danger"><h3>Recomeçar</h3><p>Apaga o progresso deste perfil (níveis, estrelas, histórico). As definições e gravações mantêm-se.</p><button class="btn danger" id="reset">Apagar progresso</button></div>
+        <p class="muted small">Versão da app: ${G.VERSION} · catálogo ${C().version} · esquema de dados ${G.Store.SCHEMA}. Todos os dados ficam guardados localmente neste dispositivo.</p>`;
+      $('#exp').onclick = async () => {
+        const data = await G.Store.exportProfile(p.id);
+        const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `aventura-${p.name.replace(/[^\w-]+/g, '_')}-${U.todayISO()}.json`; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      };
+      $('#imp').onchange = async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try {
+          const obj = JSON.parse(await f.text());
+          const exists = (await G.Store.listProfiles()).some(x => x.id === obj.profile.id);
+          let asNew = false;
+          if (exists) asNew = !(await App().confirm(`Já existe o perfil "${U.esc(obj.profile.name)}". Substituir pelo da cópia? (Cancelar importa como perfil novo.)`, 'Substituir'));
+          const np = await G.Store.importProfile(obj, asNew);
+          App().toast('Importado: ' + np.name); P.isOpen = false; App().openProfile(np.id);
+        } catch (err) { App().toast('Não foi possível importar: ' + err.message, 4000); }
+      };
+      $$('[data-restore]', el).forEach(b => b.onclick = async () => {
+        if (!await App().confirm('Repor esta cópia? O estado atual será substituído.', 'Repor')) return;
+        const t = (await G.Store.listBackups()).find(x => x.key === b.dataset.restore);
+        if (!t) return;
+        const d = await new Promise(res => { const tx = indexedDBTx('backups', b.dataset.restore, res); return tx; });
+        if (d) { await G.Store.saveProfile(d.data); P.isOpen = false; App().openProfile(d.data.id); }
+      });
+      $('#reset').onclick = async () => {
+        if (!await App().confirm('Apagar todo o progresso de ' + U.esc(p.name) + '? Esta ação não pode ser desfeita (exportem uma cópia antes, se quiserem).', 'Apagar progresso')) return;
+        if (!await App().parentGate()) return;
+        Object.assign(p, { levels: [], items: {}, history: [], stats: {}, introSeen: {}, tierLog: [], clock: 0, current: null, assessed: {}, rewards: { stars: 0, decor: {}, pending: 0 } });
+        p.tiers = {}; G.Profile.ensureDefaults(p); E().assignNext(p);
+        await P.persist('Progresso apagado.'); P.render();
+      };
+    },
+  };
+  function indexedDBTx(store, key, cb) {
+    const rq = indexedDB.open('aventura-afonso');
+    rq.onsuccess = () => { const g = rq.result.transaction(store, 'readonly').objectStore(store).get(key); g.onsuccess = () => cb(g.result); g.onerror = () => cb(null); };
+  }
+  G.Parents = P;
+})();
+
+/* Arranque */
+'use strict';
+G.VERSION = '0.1.0';
+G.Audio.resolveRec = async (name) => (G.App.p ? G.Store.getMedia(G.App.p.id, name) : null);
+window.addEventListener('hashchange', () => { if (G.App.p && !G.Parents.isOpen) G.App.route(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.App.p) { G.Audio.stop(); G.App.save(); } });
+window.addEventListener('DOMContentLoaded', async () => {
+  try {
+    await G.App.boot();
+    G.Session.start();
+  } catch (e) {
+    console.error(e);
+    document.getElementById('app').innerHTML = '<div class="screen center-col"><h2>Não foi possível arrancar 😕</h2><p>' + G.U.esc(e.message || e) + '</p></div>';
+  }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* sem modo offline neste alojamento */ });
+  }
+});
+
+</script>
+</body>
+</html>
