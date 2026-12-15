@@ -3,7 +3,7 @@
 (function () {
   const DB_NAME = 'aventura-afonso';
   const DB_VER = 1;
-  const SCHEMA = 1; // versão do esquema do perfil
+  const SCHEMA = 2; // versão do esquema do perfil
   let db = null;
 
   function open() {
@@ -35,7 +35,8 @@
 
   // Migrações: cada função recebe o perfil na versão N e devolve na N+1.
   const MIGRATIONS = {
-    // 1: p => { ...; return p; }   (exemplo para a próxima versão)
+    // v1 → v2: avaliação inicial mais ambiciosa; repete as avaliações sem apagar progresso
+    1: p => { p.assessed = {}; p.settings = Object.assign({ upAfter: 2 }, p.settings); p.notes = (p.notes || []).concat([{ ts: Date.now(), text: 'Atualização 0.2: avaliações iniciais repetidas com o novo método.' }]); return p; },
   };
 
   const Store = {

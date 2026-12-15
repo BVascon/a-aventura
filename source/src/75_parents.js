@@ -67,7 +67,7 @@
         <div id="activeWarn"></div>
         ${comps.map(cid => {
           const c = C().comps[cid]; const ass = p.assessed[cid];
-          return `<details class="comp" ${P.openComp === cid ? 'open' : ''} data-c="${cid}"><summary><span class="emo">${c.icon}</span><b>${c.name}</b>${prioSel(p.prio[cid], `data-cp="${cid}"`)}</summary>
+          return `<details class="comp" ${P.openComp === cid ? 'open' : ''} data-c="${cid}"><summary><span class="compico" style="background:${c.color}">${G.icon(cid)}</span><b>${c.name}</b>${prioSel(p.prio[cid], `data-cp="${cid}"`)}</summary>
           <div class="subs">${c.subs.map(sid => P.subRow(p, sid)).join('')}
           <div class="row"><span class="muted small">Avaliação inicial: ${ass ? 'feita a ' + U.fmtDate(ass.ts) : 'por fazer'}</span><button class="btn ghost sm" data-reassess="${cid}">Repetir avaliação</button></div></div></details>`;
         }).join('')}`;
@@ -146,6 +146,7 @@
         <label>Inglês <select id="variant"><option value="en-GB" ${s.englishVariant === 'en-GB' ? 'selected' : ''}>Britânico (en-GB)</option><option value="en-US" ${s.englishVariant === 'en-US' ? 'selected' : ''}>Americano (en-US)</option></select></label>
         <label><input type="checkbox" id="reading" ${s.readingMode ? 'checked' : ''}> Modo leitura (ativa exercícios que exigem ler)</label>
         <label><input type="checkbox" id="assess" ${s.assessOn ? 'checked' : ''}> Avaliação inicial em cada competência nova</label>
+        <label>Subir de escalão após <select id="upAfter">${[2, 3, 4].map(k => `<option ${k === (s.upAfter || 2) ? 'selected' : ''}>${k}</option>`).join('')}</select> níveis sem ajuda <span class="muted small">(um nível perfeito conta 1,5)</span></label>
         <label>Jogo especial a cada <select id="interval">${[2, 3, 4, 5].map(k => `<option ${k === s.minigameInterval ? 'selected' : ''}>${k}</option>`).join('')}</select> níveis <span class="muted small">(afeta só níveis futuros ainda não atribuídos)</span></label>
         <fieldset><legend>Jogos especiais ativos</legend>${Object.values(games).map(g => `<label><input type="checkbox" data-g="${g.id}" ${s.minigamesOn[g.id] ? 'checked' : ''}> ${g.icon} ${g.name}</label>`).join('')}
           <label>Favorito <select id="fav"><option value="">—</option>${Object.values(games).map(g => `<option value="${g.id}" ${s.favGame === g.id ? 'selected' : ''}>${g.name}</option>`).join('')}</select></label></fieldset>
@@ -167,6 +168,7 @@
       $('#variant').onchange = e => { s.englishVariant = e.target.value; save(); };
       $('#reading').onchange = e => { s.readingMode = e.target.checked; if (s.readingMode && !p.subPrio['ing.palavras']) p.subPrio['ing.palavras'] = 2; save(); };
       $('#assess').onchange = e => { s.assessOn = e.target.checked; save(); };
+      $('#upAfter').onchange = e => { s.upAfter = +e.target.value; save(); };
       $('#interval').onchange = e => { s.minigameInterval = +e.target.value; save('Aplica-se aos próximos níveis.'); };
       $$('[data-g]', el).forEach(c => c.onchange = () => { s.minigamesOn[c.dataset.g] = c.checked; save(); });
       $('#fav').onchange = e => { s.favGame = e.target.value || null; save(); };

@@ -149,53 +149,55 @@
       if (G.Session.blocked()) return App.rest();
       const interval = p.settings.minigameInterval;
       const games = E().activeGames(p).length > 0;
-      // nós: atribuídos + futuros bloqueados até ao próximo minijogo (+2)
       const nodes = p.levels.map(l => ({ n: l.n, lvl: l, state: l.done ? 'done' : 'cur' }));
-      let learnSince = E().learnSinceSpecial(p);
+      const learnSince = E().learnSinceSpecial(p);
       let nextSpecial = null;
       if (games) nextSpecial = cur.kind === 'special' ? cur.n : cur.n + Math.max(0, interval - learnSince) + 1;
       const lastN = Math.max(cur.n + 3, (nextSpecial || 0) + 2);
       for (let n = cur.n + 1; n <= lastN; n++) nodes.push({ n, state: 'lock', special: n === nextSpecial });
       const toGo = nextSpecial ? nextSpecial - cur.n : null;
-      const H = 120, top = 90, W = 100;
-      const xy = i => [50 + 28 * Math.sin(i * 0.85), top + i * H];
-      const height = top + nodes.length * H + 160;
-      let path = ''; nodes.forEach((nd, i) => { const [x, y] = xy(i); path += (i ? ' L ' : 'M ') + x + ' ' + y; });
-      const decorSaved = (p.rewards.decor[p.theme] || []);
-      const decoStatic = nodes.map((nd, i) => { const [x, y] = xy(i); const side = x > 50 ? -1 : 1; return `<span class="deco" style="left:${x + side * (22 + (i * 7) % 12)}%;top:${y - 30}px">${th.decor[i % th.decor.length]}</span>`; }).join('');
-      const decoWon = decorSaved.map((d, i) => { const [x, y] = xy(Math.min(i * 1.5 + 0.5, nodes.length - 1)); const side = i % 2 ? 1 : -1; return `<span class="deco won" style="left:${U.clamp(x + side * 30, 6, 94)}%;top:${y + 20}px">${d}</span>`; }).join('');
-      const nodeHTML = nodes.map((nd, i) => {
-        const [x, y] = xy(i);
-        const l = nd.lvl; const isSpecial = (l && l.kind === 'special') || nd.special;
-        let icon = '🔒', label = '';
-        if (l) {
-          if (l.kind === 'special') icon = C().minigames[l.game] ? C().minigames[l.game].icon : th.special;
-          else if (l.comp) icon = C().comps[l.comp] ? C().comps[l.comp].icon : '⭐';
-        } else if (nd.special) { icon = th.special; label = `<em>faltam ${toGo}</em>`; }
-        const avatar = nd.state === 'cur' ? `<span class="me">${p.avatar}</span>` : '';
-        return `<button class="node ${nd.state} ${isSpecial ? 'special' : ''}" data-n="${nd.n}" style="left:${x}%;top:${y}px"><span class="ic">${icon}</span><span class="nn">${nd.n}</span>${nd.state === 'done' ? '<span class="tick">⭐</span>' : ''}${avatar}${label}</button>`;
-      }).join('');
-      App.root().innerHTML = `<div class="screen mapscreen" style="background:${th.bg}">
-        <header class="bar"><span class="who"><span class="emo">${p.avatar}</span> ${U.esc(p.name)}</span>
-          <span class="stars">⭐ ${p.rewards.stars}</span>
-          ${p.rewards.pending ? `<button class="btn gift" id="gift">🎁 ${p.rewards.pending}</button>` : ''}
-          ${toGo ? `<span class="next-game" title="Próximo jogo especial">${th.special} em ${toGo}</span>` : ''}
-          <button class="gear" id="gear" aria-label="Pais (manter premido)">⚙️</button></header>
-        <div class="map" id="mapsc"><div class="track" style="height:${height}px">
-          <svg class="road" viewBox="0 0 ${W} ${height}" preserveAspectRatio="none"><path d="${path}" stroke="${th.path}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="stroke-width:26px"/><path d="${path}" stroke="rgba(255,255,255,.55)" stroke-dasharray="2 14" fill="none" vector-effect="non-scaling-stroke" style="stroke-width:4px"/></svg>
-          ${decoStatic}${decoWon}${nodeHTML}</div></div>
-        <button class="btn play big" id="playcur">▶ ${cur.kind === 'special' ? 'Jogo especial!' : 'Jogar'}</button>
+      App.root().innerHTML = `<div class="screen mapscreen" style="${G.sceneCSS(p.theme)}">
+        <header class="hud"><span class="hud-pill who"><span class="avatar">${p.avatar}</span>${U.esc(p.name)}</span>
+          <span class="hud-pill gold">${G.icon('star')}<b>${p.rewards.stars}</b></span>
+          ${toGo ? `<span class="hud-pill quest">${G.icon(nextSpecial && nodes.find(x => x.n === nextSpecial && x.lvl) ? nodes.find(x => x.n === nextSpecial).lvl.game : 'eggs')}Desafio especial em <b>${toGo}</b></span>` : ''}
+          ${p.rewards.pending ? `<button class="hud-btn gift" id="gift">${G.icon('gift')}<b>${p.rewards.pending}</b></button>` : ''}
+          <button class="hud-btn gear" id="gear" aria-label="Pais (manter premido)">${G.icon('gear')}</button></header>
+        <div class="map" id="mapsc"><div class="track" id="track"></div></div>
+        <button class="btn play big" id="playcur">${G.icon('play')}${cur.kind === 'special' ? 'Desafio especial' : 'Jogar'}</button>
         <div class="subtitle"></div></div>`;
-      const sc = $('#mapsc'); const curEl = $('.node.cur'); if (curEl) sc.scrollTop = Math.max(0, curEl.offsetTop - sc.clientHeight / 2);
-      $$('.node').forEach(b => b.onclick = () => {
-        const n = +b.dataset.n;
-        if (b.classList.contains('lock')) { G.Audio.sfx('bad'); A.say([PT(b.classList.contains('special') ? 'Este é um jogo especial! Faltam ' + G.NUM_PT[toGo] + ' níveis.' : 'Este nível ainda está fechado.')]); return; }
-        App.openLevel(n);
-      });
+      const track = $('#track'); const sc = $('#mapsc');
+      const draw = () => {
+        const FW = sc.clientWidth, W = Math.min(FW, 760), off = (FW - W) / 2, H = 150, top = 110;
+        const height = top + nodes.length * H + 170;
+        const xy = i => [off + W / 2 + (W * 0.28) * Math.sin(i * 0.9), top + i * H];
+        const pts = nodes.map((_, i) => xy(i));
+        const won = (p.rewards.decor[p.theme] || []);
+        const decoWon = won.map((d, i) => { const k = Math.min(Math.floor(i * 1.4) + 1, nodes.length - 1); const [x, y] = xy(k); const side = x > off + W / 2 ? -1 : 1; return `<span class="deco" style="left:${U.clamp(x + side * W * 0.24, off + 30, off + W - 30)}px;top:${y + 40}px">${d}</span>`; }).join('');
+        const nodeHTML = nodes.map((nd, i) => {
+          const [x, y] = pts[i]; const l = nd.lvl; const isSpecial = (l && l.kind === 'special') || nd.special;
+          let ic = 'lock', label = '';
+          if (l) ic = l.kind === 'special' ? l.game : (l.comp || 'star');
+          else if (nd.special) { ic = 'eggs'; label = `<em>faltam ${toGo}</em>`; }
+          const comp = l && l.comp && C().comps[l.comp];
+          const avatar = nd.state === 'cur' ? `<span class="me">${p.avatar}</span>` : '';
+          return `<button class="node ${nd.state} ${isSpecial ? 'special' : ''}" data-n="${nd.n}" style="left:${x}px;top:${y}px;${comp ? '--cc:' + comp.color : ''}"><span class="ring"></span>${G.icon(ic)}<span class="nn">${nd.n}</span>${nd.state === 'done' ? `<span class="tick">${G.icon('star')}</span>` : ''}${avatar}${label}</button>`;
+        }).join('');
+        track.style.width = FW + 'px'; track.style.height = height + 'px';
+        track.innerHTML = G.drawScene(p.theme, FW, height, p.seed) + G.drawTrail(p.theme, pts, FW, height) + decoWon + nodeHTML;
+        $$('.node', track).forEach(b => b.onclick = () => {
+          const n = +b.dataset.n;
+          if (b.classList.contains('lock')) { G.Audio.sfx('bad'); A.say([PT(b.classList.contains('special') ? 'Este é um desafio especial! Faltam ' + G.NUM_PT[toGo] + ' níveis.' : 'Este nível ainda está fechado.')]); return; }
+          App.openLevel(n);
+        });
+        const curEl = $('.node.cur', track); if (curEl) sc.scrollTop = Math.max(0, curEl.offsetTop - sc.clientHeight / 2);
+      };
+      draw();
+      App._mapResize && window.removeEventListener('resize', App._mapResize);
+      let rt; App._mapResize = () => { clearTimeout(rt); rt = setTimeout(() => { if ($('#track')) draw(); }, 200); };
+      window.addEventListener('resize', App._mapResize);
       $('#playcur').onclick = () => App.openLevel(cur.n);
       if ($('#gift')) $('#gift').onclick = () => App.chooseReward();
       G.Parents.bindGear($('#gear'));
-      if (toGo && !App._mapSpoken) { App._mapSpoken = true; }
     },
 
     chooseReward() {
@@ -203,7 +205,7 @@
       const owned = p.rewards.decor[p.theme] || [];
       const r = U.rng(p.seed + p.rewards.stars * 13 + owned.length);
       const pool = th.rewards.filter(x => !owned.includes(x)); const opts = U.sample(r, pool.length >= 3 ? pool : th.rewards, 3);
-      const m = App.modal(`<h2>Escolhe um prémio para o teu mundo!</h2><div class="opts n3">${opts.map(o => `<button class="opt" data-e="${o}"><span class="emo big">${o}</span></button>`).join('')}</div>`, { cls: 'reward' });
+      const m = App.modal(`<h2>Escolhe um tesouro para o teu mundo!</h2><div class="opts n3">${opts.map(o => `<button class="opt" data-e="${o}"><span class="emo big">${o}</span></button>`).join('')}</div>`, { cls: 'reward' });
       A.say([PT('Escolhe um prémio para o teu mundo!')]);
       $$('.opt', m).forEach(b => b.onclick = async () => {
         (p.rewards.decor[p.theme] = p.rewards.decor[p.theme] || []).push(b.dataset.e);
@@ -244,9 +246,9 @@
       App.nextTask();
     },
     introScreen(intro, onGo) {
-      App.root().innerHTML = `<div class="screen intro"><header class="bar"><button class="btn icon" id="home">🏠</button><span class="ttl">${U.esc(intro.title)}</span><button class="btn icon" id="rep">🔊</button></header>
+      App.root().innerHTML = `<div class="screen intro" style="${G.sceneCSS(App.p.theme)}"><header class="bar"><button class="btn icon" id="home" aria-label="Mapa">${G.icon('map')}</button><span class="ttl">${U.esc(intro.title)}</span><button class="btn icon" id="rep" aria-label="Ouvir">${G.icon('sound')}</button></header>
         <div class="introcards">${(intro.cards || []).map((c, i) => `<button class="icard" data-i="${i}">${c.html}${c.say ? '<span class="spk">🔊</span>' : ''}</button>`).join('')}</div>
-        <button class="btn go big" id="go">Vamos jogar! ▶</button><div class="subtitle"></div></div>`;
+        <button class="btn go big" id="go">Vamos jogar!${G.icon('play')}</button><div class="subtitle"></div></div>`;
       $$('.icard').forEach(b => b.onclick = () => { const c = intro.cards[+b.dataset.i]; if (c.say) A.say(c.say); b.classList.add('seen'); });
       $('#rep').onclick = () => A.say(intro.say);
       $('#home').onclick = () => App.map();
@@ -274,12 +276,12 @@
       const total = cur.kind === 'assess' ? Math.max(cur.tasks.length, cur.assess.subs.length * 2) : cur.tasks.length;
       const comp = cur.comp ? C().comps[cur.comp] : null;
       const modeTag = cur.mode === 'training' ? '<span class="tag">Treino</span>' : cur.mode === 'replay' ? '<span class="tag">Repetir</span>' : '';
-      App.root().innerHTML = `<div class="screen play" style="--accent:${comp ? comp.color : '#ff7043'}">
-        <header class="bar"><button class="btn icon" id="home" aria-label="Mapa">🏠</button>
+      App.root().innerHTML = `<div class="screen play" style="--accent:${comp ? comp.color : '#ff7043'};${G.sceneCSS(p.theme)}">
+        <header class="bar"><button class="btn icon" id="home" aria-label="Mapa">${G.icon('map')}</button>
           <span class="prog">${U.range(1, total).map(i => `<i class="${i <= cur.idx ? 'on' : ''} ${i === cur.idx + 1 ? 'now' : ''}"></i>`).join('')}</span>${modeTag}
-          ${task.module !== 'game' && cur.kind !== 'assess' ? '<button class="btn icon" id="help" aria-label="Pista">💡</button>' : ''}
-          ${cur.kind === 'learn' ? '<button class="btn icon" id="learn" aria-label="Aprender">❓</button>' : ''}
-          <button class="btn icon" id="rep" aria-label="Ouvir">🔊</button></header>
+          ${task.module !== 'game' && cur.kind !== 'assess' ? `<button class="btn icon" id="help" aria-label="Pista">${G.icon('bulb')}</button>` : ''}
+          ${cur.kind === 'learn' ? `<button class="btn icon" id="learn" aria-label="Aprender">${G.icon('help')}</button>` : ''}
+          <button class="btn icon" id="rep" aria-label="Ouvir">${G.icon('sound')}</button></header>
         <div class="instr">${p.settings.readingMode || task.module === 'game' ? '' : ''}<span>${U.esc(task.text || '')}</span></div>
         <div class="area" id="area"></div><div class="subtitle"></div><div class="fb" id="fb"></div></div>`;
       const st = { errors: 0, hints: 0, demo: false, first: true };
@@ -293,7 +295,7 @@
           if (done) return; done = true;
           G.Audio.sfx('ok');
           const msg = cur.kind === 'assess' ? 'Boa!' : U.pick(Math.random, PRAISE);
-          App.feedback('⭐', msg);
+          App.feedback(G.icon('star'), msg);
           await A.say([PT(msg)]);
           await App.taskDone(task, st);
         },
@@ -301,7 +303,7 @@
           if (done) return;
           st.errors++; st.first = false; G.Audio.sfx('bad');
           if (cur.kind === 'assess') { done = true; App.feedback('🙂', 'Boa tentativa!'); if (App.mod.reveal) App.mod.reveal(); await A.say([PT('Boa tentativa! Vamos ao próximo.')]); await U.sleep(600); return App.taskDone(task, st); }
-          if (st.errors === 2) { st.hints++; App.feedback('💡', 'Uma pista!'); await A.say([PT(msg || 'Vou dar-te uma pista.')]); await App.mod.hint(1); return; }
+          if (st.errors === 2) { st.hints++; App.feedback(G.icon('bulb'), 'Uma pista!'); await A.say([PT(msg || 'Vou dar-te uma pista.')]); await App.mod.hint(1); return; }
           if (st.errors >= 3 && !st.demo) { st.demo = true; App.feedback('👀', 'Vamos ver juntos'); await A.say([PT('Vamos ver juntos.')]); await App.mod.hint(2); return; }
           App.feedback('🙂', msg || 'Tenta outra vez'); A.say([PT(msg || 'Tenta outra vez.')]);
         },
@@ -336,10 +338,10 @@
       App.stopPlay();
       G.Audio.sfx('win');
       const msg = mode === 'training' ? 'Treino concluído!' : kind === 'special' ? 'Jogo especial concluído!' : kind === 'assess' ? 'Já sabemos por onde começar!' : 'Nível concluído!';
-      App.root().innerHTML = `<div class="screen done center-col" style="background:${App.theme().bg}"><div class="burst">⭐</div><h1>${msg}</h1>
-        ${mode === 'adventure' ? `<p class="stars big">⭐ ${p.rewards.stars}</p>` : ''}
-        <div class="row center">${out.reward ? '<button class="btn gift big" id="gift">🎁 Prémio!</button>' : ''}
-        ${mode === 'training' ? '<button class="btn go big" id="parents">Voltar aos pais</button>' : `<button class="btn ghost big" id="map">🗺️ Mapa</button>${G.Session.mustStop() ? '' : '<button class="btn go big" id="next">Continuar ▶</button>'}`}</div><div class="subtitle"></div></div>`;
+      App.root().innerHTML = `<div class="screen done center-col" style="${G.sceneCSS(p.theme)}"><div class="burst">${G.icon('star')}</div><h1>${msg}</h1>
+        ${mode === 'adventure' ? `<p class="hud-pill gold big">${G.icon('star')}<b>${p.rewards.stars}</b></p>` : ''}
+        <div class="row center">${out.reward ? `<button class="btn gift big" id="gift">${G.icon('gift')}Prémio!</button>` : ''}
+        ${mode === 'training' ? '<button class="btn go big" id="parents">Voltar aos pais</button>' : `<button class="btn ghost big" id="map">${G.icon('map')}Mapa</button>${G.Session.mustStop() ? '' : `<button class="btn go big" id="next">Continuar${G.icon('play')}</button>`}`}</div><div class="subtitle"></div></div>`;
       A.say([PT(msg + (out.reward ? ' Ganhaste um prémio!' : ''))]);
       if ($('#gift')) $('#gift').onclick = () => App.chooseReward();
       if ($('#map')) $('#map').onclick = () => App.map();
@@ -349,9 +351,9 @@
     },
     rest() {
       App.stopPlay();
-      App.root().innerHTML = `<div class="screen rest center-col" style="background:${App.theme().bg}"><div class="burst">😴</div><h1>Hora de descansar!</h1>
+      App.root().innerHTML = `<div class="screen rest center-col" style="${G.sceneCSS(App.p.theme)}"><div class="burst moon">🌙</div><h1>Hora de descansar!</h1>
         <p>O teu progresso está guardado. Até à próxima aventura!</p>
-        <button class="btn ghost" id="ext">Pais: prolongar</button><button class="gear" id="gear">⚙️</button></div>`;
+        <button class="btn ghost" id="ext">Pais: prolongar</button><button class="hud-btn gear" id="gear">${G.icon('gear')}</button></div>`;
       A.say([PT('Hora de descansar! O teu progresso está guardado. Até à próxima aventura!')]);
       $('#ext').onclick = async () => { if (await App.parentGate()) { G.Session.extend(10); await App.save(); App.map(); } };
       G.Parents.bindGear($('#gear'));

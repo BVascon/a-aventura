@@ -14,7 +14,7 @@
     // Garante valores iniciais seguros para campos novos (catálogo ou app atualizados) sem apagar dados.
     ensureDefaults(p) {
       const C = Cat();
-      p.settings = Object.assign({ minigameInterval: 3, englishVariant: 'en-GB', readingMode: false, pauseMin: 12, pauseOn: true, limitOn: false, limitMin: 20, graceMin: 2, voiceVol: 1, sfxVol: 0.5, rate: 0.9, assessOn: true, minigamesOn: { snake: true, memory: true, eggs: true }, favGame: null }, p.settings || {});
+      p.settings = Object.assign({ minigameInterval: 3, englishVariant: 'en-GB', readingMode: false, pauseMin: 12, pauseOn: true, limitOn: false, limitMin: 20, graceMin: 2, voiceVol: 1, sfxVol: 0.5, rate: 0.9, assessOn: true, minigamesOn: { snake: true, memory: true, eggs: true }, favGame: null, upAfter: 2 }, p.settings || {});
       p.settings.minigamesOn = Object.assign({ snake: true, memory: true, eggs: true }, p.settings.minigamesOn);
       p.prio = p.prio || {}; p.subPrio = p.subPrio || {}; p.tiers = p.tiers || {}; p.assessed = p.assessed || {};
       for (const cid of C.compOrder) {
@@ -169,10 +169,16 @@
     assessAnswer(p, firstTry) {
       const A = p.current.assess; const sid = A.subs[A.i]; const sub = Cat().subs[sid];
       const tier = A.tiers[sid];
-      (A.results[sid] = A.results[sid] || []).push({ tier, ok: firstTry });
-      if (A.step === 0) { A.tiers[sid] = U.clamp(firstTry ? tier + 1 : tier - 1, 1, sub.maxTier); A.step = 1; if (A.tiers[sid] === tier) { A.step = 2; } }
-      else A.step = 2;
-      if (A.step === 2) { A.i++; A.step = 0; }
+      const res = (A.results[sid] = A.results[sid] || []); res.push({ tier, ok: firstTry });
+      // Sobe enquanto acerta (até 3 tarefas por subcompetência); se falhar logo a primeira, testa um escalão abaixo.
+      let done = false;
+      if (firstTry) {
+        if (A.dir === 'down' || tier >= sub.maxTier || res.length >= 3) done = true;
+        else { A.tiers[sid] = tier + 1; A.dir = 'up'; }
+      } else if (res.length === 1 && tier > 1) { A.tiers[sid] = tier - 1; A.dir = 'down'; }
+      else done = true;
+      A.step = 1;
+      if (done) { A.i++; A.step = 0; A.dir = null; }
     },
     finishAssess(p) {
       const A = p.current.assess; const C = Cat(); const comp = p.current.comp;
@@ -186,7 +192,9 @@
       for (const sid of C.comps[comp].subs) {
         const t = p.tiers[sid]; if (t.mode === 'manual') continue;
         const old = t.tier;
-        t.tier = tested[sid] !== undefined ? tested[sid] : Math.min(t.tier, conservative, C.subs[sid].maxTier);
+        if (tested[sid] !== undefined) t.tier = tested[sid];
+        else if (!t.lvls) t.tier = U.clamp(Math.max(conservative - 1, 1), 1, C.subs[sid].maxTier); // sem evidência: conservador
+        t.auto = 0; t.help = 0;
         if (old !== t.tier) p.tierLog.push({ ts: Date.now(), sub: sid, from: old, to: t.tier, why: 'avaliação inicial' });
       }
       p.assessed[comp] = { ts: Date.now(), tested };
@@ -244,10 +252,11 @@
       if (t.mode === 'manual') return null;
       const old = t.tier;
       const heavyHelp = tot.demos > 0 || tot.hints >= 2;
-      if (autonomous) { t.auto++; t.help = 0; if (t.auto >= 3 && t.tier < s.maxTier) { t.tier++; t.auto = 0; } }
+      const perfect = autonomous && tot.errors === 0;
+      if (autonomous) { t.auto += perfect ? 1.5 : 1; t.help = 0; if (t.auto >= (p.settings.upAfter || 2) && t.tier < s.maxTier) { t.tier++; t.auto = 0; } }
       else if (heavyHelp) { t.help++; t.auto = 0; if (t.help >= 2 && t.tier > 1) { t.tier--; t.help = 0; } }
       else { t.auto = 0; }
-      if (old !== t.tier) { p.tierLog.push({ ts: Date.now(), sub: sid, from: old, to: t.tier, why: t.tier > old ? '3 níveis autónomos' : '2 níveis com muita ajuda' }); return { sub: sid, from: old, to: t.tier }; }
+      if (old !== t.tier) { p.tierLog.push({ ts: Date.now(), sub: sid, from: old, to: t.tier, why: t.tier > old ? 'níveis autónomos seguidos' : '2 níveis com muita ajuda' }); return { sub: sid, from: old, to: t.tier }; }
       return null;
     },
 

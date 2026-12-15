@@ -19,6 +19,7 @@
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const dots = n => `<div class="dots">${'<i></i>'.repeat(n)}</div>`;
   const numOpt = v => ({ id: 'n' + v, html: numH(v), say: [PT(G.NUM_PT[v] || String(v))] });
+  const nPT = v => G.NUM_PT[v] || String(v);
   function numOptions(r, ans, k, min, max) {
     const set = new Set([ans]);
     let guard = 0;
@@ -37,8 +38,13 @@
   // ---------- MATEMÁTICA ----------
   const mat = {};
   mat.contagem = {
-    name: 'Contagem', maxTier: 3,
+    name: 'Contagem', maxTier: 4,
     gen(r, t, ctx) {
+      if (t === 4) {
+        const n = U.int(r, 12, 59); const tens = Math.floor(n / 10), units = n % 10;
+        const stage = `<div class="rods">${U.range(1, tens).map(() => `<span class="rod">${'<i></i>'.repeat(10)}</span>`).join('')}<span class="units">${'<i class="unit"></i>'.repeat(units)}</span></div>`;
+        return choice({ say: [PT('Cada barra tem dez cubos. Quantos cubos há ao todo?')], text: 'Quantos cubos?', stage, options: numOptions(r, n, 4, 10, 60), answer: 'n' + n, items: ['mat.cont:dezenas'], explain: { say: [PT(G.NUM_PT[tens] + ' barras de dez e ' + G.NUM_PT[units] + ' cubos soltos.')] } });
+      }
       const ranges = [[1, 5], [1, 10], [8, 20]];
       const f = focusOf(ctx, 'mat.cont:');
       let n = f.length ? +f[0].split(':')[1] : U.int(r, ...ranges[t - 1]);
@@ -53,7 +59,7 @@
     family: 'Contar degraus, frutas ao lanche ou carros da mesma cor no passeio.',
   };
   mat.comparacao = {
-    name: 'Comparação', maxTier: 3,
+    name: 'Comparação', maxTier: 4,
     gen(r, t) {
       const e = U.pick(r, G.EMOJI_COUNT);
       if (t <= 2) {
@@ -68,12 +74,13 @@
           explain: { say: [PT('Deste lado há ' + G.NUM_PT[a] + ' e do outro há ' + G.NUM_PT[b] + '.')] },
         });
       }
-      let a, b; do { a = U.int(r, 1, 20); b = U.int(r, 1, 20); } while (a === b);
+      const top = t >= 4 ? 99 : 20;
+      let a, b; do { a = U.int(r, 1, top); b = U.int(r, 1, top); } while (a === b || (t >= 4 && Math.floor(a / 10) === Math.floor(b / 10) && r() < 0.3));
       const more = r() < 0.5; const ans = (more ? a > b : a < b) ? 'n' + a : 'n' + b;
       return choice({
         say: [PT(more ? 'Qual é o número maior?' : 'Qual é o número menor?')], text: more ? 'Qual é o maior?' : 'Qual é o menor?',
         stage: '', options: [numOpt(a), numOpt(b)], answer: ans, items: ['mat.comp:num'],
-        explain: { say: [PT((more ? 'O maior é ' : 'O menor é ') + G.NUM_PT[+ans.slice(1)] + '.')] },
+        explain: { say: [PT((more ? 'O maior é ' : 'O menor é ') + nPT(+ans.slice(1)) + '.')] },
       });
     },
     intro: () => ({ title: 'Mais e menos', say: [PT('Aqui há mais dinossauros. Ali há menos. Mais é o grupo maior!')], cards: [{ html: grp('🦕', 4), say: [PT('Quatro. Mais!')] }, { html: grp('🦕', 1), say: [PT('Um. Menos!')] }] }),
@@ -82,35 +89,49 @@
   function opTask(r, t, ctx, op) {
     const pref = op === '+' ? 'mat.add:' : 'mat.sub:';
     const f = focusOf(ctx, pref);
-    const max = [5, 10, 10, 20][t - 1];
+    const max = [5, 10, 10, 20, 20, 99][t - 1];
     let a, b;
-    if (f.length) { const m = f[0].slice(pref.length).split(/[+-]/); a = +m[0]; b = +m[1]; }
+    if (t === 6) {
+      if (op === '+') { a = U.int(r, 11, 88); b = U.int(r, 1, 9 - (a % 10) || 1); if ((a % 10) + b > 9) b = 9 - (a % 10); if (b < 1) { a -= 1; b = 1; } }
+      else { a = U.int(r, 21, 99); if (a % 10 === 0) a += 1; b = U.int(r, 1, a % 10); }
+    } else if (f.length) { const m = f[0].slice(pref.length).split(/[+-]/); a = +m[0]; b = +m[1]; }
     else if (op === '+') { do { a = U.int(r, 1, max - 1); b = U.int(r, 1, max - a); } while (a + b > max); }
     else { a = U.int(r, 2, max); b = U.int(r, 1, a - 1); }
     const res = op === '+' ? a + b : a - b;
     const e = U.pick(r, G.EMOJI_COUNT);
     const img = t <= 2;
+    if (t === 5) { // número em falta
+      const sign = op === '+' ? '+' : '−';
+      return choice({
+        say: [PT(op === '+' ? G.NUM_PT[a] + ' mais quanto dá ' + G.NUM_PT[res] + '?' : G.NUM_PT[a] + ' menos quanto dá ' + G.NUM_PT[res] + '?')], text: 'Que número falta?',
+        stage: `<div class="eq sym">${numH(a)}<b>${sign}</b>${numH('?')}<b>=</b>${numH(res)}</div>`, options: numOptions(r, b, 4, 0, 20), answer: 'n' + b,
+        items: [pref + a + op + b], explain: { say: [PT(G.NUM_PT[a] + (op === '+' ? ' mais ' : ' menos ') + G.NUM_PT[b] + ' dá ' + G.NUM_PT[res] + '. Falta o ' + G.NUM_PT[b] + '.')] },
+      });
+    }
     const stage = img
       ? (op === '+' ? `<div class="eq">${grp(e, a)}<b>+</b>${grp(e, b)}</div>` : `<div class="eq">${grp(e, a, '', a - b)}</div>`)
       : `<div class="eq sym">${numH(a)}<b>${op === '+' ? '+' : '−'}</b>${numH(b)}<b>=</b>${numH('?')}</div>`;
     const say = img
       ? (op === '+' ? [PT('Temos ' + G.NUM_PT[a] + ' e mais ' + G.NUM_PT[b] + '. Quantos há ao todo?')] : [PT('Tínhamos ' + G.NUM_PT[a] + '. ' + cap(G.NUM_PT[b]) + (b === 1 ? ' foi embora' : ' foram embora') + '. Quantos ficaram?')])
-      : [PT('Quanto é ' + G.NUM_PT[a] + (op === '+' ? ' mais ' : ' menos ') + G.NUM_PT[b] + '?')];
+      : [PT('Quanto é ' + nPT(a) + (op === '+' ? ' mais ' : ' menos ') + nPT(b) + '?')];
     return choice({
       say, text: img ? (op === '+' ? 'Quantos há ao todo?' : 'Quantos ficaram?') : `${a} ${op === '+' ? '+' : '−'} ${b} = ?`,
       stage, options: numOptions(r, res, t === 1 ? 3 : 4, 0, max), answer: 'n' + res,
-      items: [pref + a + op + b], explain: img ? { count: true, after: [PT('São ' + G.NUM_PT[res] + '!')] } : { say: [PT(G.NUM_PT[a] + (op === '+' ? ' mais ' : ' menos ') + G.NUM_PT[b] + ' dá ' + G.NUM_PT[res] + '.')], showFingers: res },
+      items: [t === 6 ? pref + 'dezenas' : pref + a + op + b], explain: img ? { count: true, after: [PT('São ' + G.NUM_PT[res] + '!')] } : { say: [PT(t === 6 ? 'Primeiro as unidades: ' + (a % 10) + (op === '+' ? ' mais ' : ' menos ') + b + '. As dezenas ficam iguais. Dá ' + nPT(res) + '.' : nPT(a) + (op === '+' ? ' mais ' : ' menos ') + nPT(b) + ' dá ' + nPT(res) + '.')] },
     });
   }
   mat.adicao = {
-    name: 'Adição', maxTier: 4, gen: (r, t, c) => opTask(r, t, c, '+'),
-    intro: t => t <= 2 ? { title: 'Juntar', say: [PT('Somar é juntar! Dois dinossauros e mais um dinossauro… juntamos e contamos todos: três!')], cards: [{ html: `<div class="eq">${grp('🦕', 2)}<b>+</b>${grp('🦕', 1)}</div>`, say: [PT('Dois mais um, são três.')] }] }
+    name: 'Adição', maxTier: 6, gen: (r, t, c) => opTask(r, t, c, '+'),
+    intro: t => t === 5 ? { title: 'O número escondido', say: [PT('Agora falta um número! Três mais quanto dá cinco? Contamos do três até ao cinco: quatro, cinco. Faltam dois!')], cards: [{ html: `<div class="eq sym">${numH(3)}<b>+</b>${numH('?')}<b>=</b>${numH(5)}</div>`, say: [PT('Três mais dois dá cinco.')] }] }
+      : t === 6 ? { title: 'Números grandes', say: [PT('Com números grandes, juntamos primeiro as unidades. Vinte e três mais quatro: três mais quatro dá sete, por isso vinte e sete!')], cards: [{ html: `<div class="eq sym">${numH(23)}<b>+</b>${numH(4)}<b>=</b>${numH(27)}</div>`, say: [PT('vinte e três mais quatro dá vinte e sete')] }] }
+      : t <= 2 ? { title: 'Juntar', say: [PT('Somar é juntar! Dois dinossauros e mais um dinossauro… juntamos e contamos todos: três!')], cards: [{ html: `<div class="eq">${grp('🦕', 2)}<b>+</b>${grp('🦕', 1)}</div>`, say: [PT('Dois mais um, são três.')] }] }
       : { title: 'O sinal +', say: [PT('Agora usamos números. O sinal mais quer dizer juntar.')], cards: [{ html: `<div class="eq sym">${numH(2)}<b>+</b>${numH(1)}<b>=</b>${numH(3)}</div>`, say: [PT('Dois mais um é igual a três.')] }] },
     family: 'Ao pôr a mesa: dois garfos e mais um, quantos são?',
   };
   mat.subtracao = {
-    name: 'Subtração', maxTier: 4, gen: (r, t, c) => opTask(r, t, c, '-'),
-    intro: t => t <= 2 ? { title: 'Tirar', say: [PT('Subtrair é tirar! Tínhamos três balões, um voou. Contamos os que ficaram: dois!')], cards: [{ html: `<div class="eq">${grp('🎈', 3, '', 2)}</div>`, say: [PT('Três, tira um, ficam dois.')] }] }
+    name: 'Subtração', maxTier: 6, gen: (r, t, c) => opTask(r, t, c, '-'),
+    intro: t => t >= 5 ? { title: t === 5 ? 'O número escondido' : 'Números grandes', say: [PT(t === 5 ? 'Agora falta um número! Cinco menos quanto dá três? Faltam dois!' : 'Com números grandes, tiramos primeiro às unidades. Vinte e oito menos cinco: oito menos cinco dá três, por isso vinte e três!')], cards: [{ html: t === 5 ? `<div class="eq sym">${numH(5)}<b>−</b>${numH('?')}<b>=</b>${numH(3)}</div>` : `<div class="eq sym">${numH(28)}<b>−</b>${numH(5)}<b>=</b>${numH(23)}</div>`, say: [PT(t === 5 ? 'Cinco menos dois dá três.' : 'vinte e oito menos cinco dá vinte e três')] }] }
+      : t <= 2 ? { title: 'Tirar', say: [PT('Subtrair é tirar! Tínhamos três balões, um voou. Contamos os que ficaram: dois!')], cards: [{ html: `<div class="eq">${grp('🎈', 3, '', 2)}</div>`, say: [PT('Três, tira um, ficam dois.')] }] }
       : { title: 'O sinal −', say: [PT('O sinal menos quer dizer tirar.')], cards: [{ html: `<div class="eq sym">${numH(3)}<b>−</b>${numH(1)}<b>=</b>${numH(2)}</div>`, say: [PT('Três menos um é igual a dois.')] }] },
     family: 'Com bolachas no lanche: tinhas quatro, comeste uma, quantas ficam?',
   };
@@ -146,21 +167,21 @@
   const log = {};
   const PAT_SETS = [['🔴', '🔵', '🟡', '🟢'], ['🍎', '🍌', '🍇', '🍓'], ['🦕', '🦖', '🥚', '🌴'], ['⭐', '🌙', '☀️', '☁️'], ['🐶', '🐱', '🐰', '🐻']];
   log.padroes = {
-    name: 'Padrões', maxTier: 4,
+    name: 'Padrões', maxTier: 5,
     gen(r, t, ctx) {
-      const types = [['AB'], ['AAB', 'ABB'], ['ABC', 'AABB'], ['AB', 'AAB', 'ABC', 'ABB']][t - 1];
+      const types = [['AB'], ['AAB', 'ABB'], ['ABC', 'AABB'], ['AB', 'AAB', 'ABC', 'ABB'], ['ABCD', 'ABAC', 'AABC', 'ABCB']][t - 1];
       const f = focusOf(ctx, 'log.pad:');
       const type = f.length ? f[0].split(':')[1] : U.pick(r, types);
       const syms = U.sample(r, U.pick(r, PAT_SETS), 4);
-      const unit = type.split('').map(ch => syms['ABC'.indexOf(ch)]);
+      const unit = type.split('').map(ch => syms['ABCD'.indexOf(ch)]);
       const seq = []; while (seq.length < Math.max(7, unit.length * 3)) seq.push(...unit);
       let shown, ans;
-      if (t < 4) { const L = Math.max(5, unit.length * 2 + 1); shown = seq.slice(0, L); ans = seq[L]; shown.push('?'); }
+      if (t !== 4) { const L = Math.max(5, unit.length * 2 + 1); shown = seq.slice(0, L); ans = seq[L]; shown.push('?'); }
       else { shown = seq.slice(0, unit.length * 3); const idx = U.int(r, 2, shown.length - 2); ans = shown[idx]; shown[idx] = '?'; }
-      const opts = U.shuffle(r, [...new Set([ans, ...syms.slice(0, 3)])]).slice(0, 3);
+      const opts = U.shuffle(r, [...new Set([ans, ...syms.slice(0, t === 5 ? 4 : 3)])]).slice(0, t === 5 ? 4 : 3);
       if (!opts.includes(ans)) opts[0] = ans;
       return choice({
-        say: [PT(t < 4 ? 'Olha para o padrão. O que vem a seguir?' : 'Falta uma peça no padrão. Qual é?')], text: t < 4 ? 'O que vem a seguir?' : 'O que falta?',
+        say: [PT(t !== 4 ? 'Olha para o padrão. O que vem a seguir?' : 'Falta uma peça no padrão. Qual é?')], text: t !== 4 ? 'O que vem a seguir?' : 'O que falta?',
         stage: `<div class="pat">${shown.map(s => s === '?' ? '<span class="q">?</span>' : `<span class="it">${s}</span>`).join('')}</div>`,
         options: U.shuffle(r, opts).map(s => ({ id: 's' + s, html: emo(s, 'big') })), answer: 's' + ans, items: ['log.pad:' + type],
         explain: { say: [PT('O padrão repete-se sempre igual. Vamos ver com o dedo.')], highlightPattern: unit.length },
@@ -170,7 +191,7 @@
     family: 'Fazer colares de massa ou filas de LEGO com padrões: vermelho, azul, vermelho…',
   };
   log.sequencias = {
-    name: 'Sequências', maxTier: 3,
+    name: 'Sequências', maxTier: 5,
     gen(r, t) {
       if (t === 1) {
         const e = U.pick(r, ['🦕', '🌳', '🐢', '🎈', '🍎']);
@@ -182,14 +203,14 @@
           explain: { say: [PT('Pequeno, médio, grande… e a seguir, ainda maior!')] },
         });
       }
-      const step = t === 2 ? 1 : U.pick(r, [2, -1]);
-      const start = step > 0 ? U.int(r, 1, t === 2 ? 5 : 6) : U.int(r, 6, 10);
+      const step = t === 2 ? 1 : t === 3 ? U.pick(r, [2, -1]) : t === 4 ? U.pick(r, [5, 10]) : U.pick(r, [3, -2, 4]);
+      const start = t === 4 ? step * U.int(r, 0, 4) : step > 0 ? U.int(r, 1, t === 2 ? 5 : 6) : U.int(r, 12, 20);
       const s = [0, 1, 2, 3].map(i => start + i * step); const ans = start + 4 * step;
       return choice({
         say: [PT('Que número vem a seguir?')], text: 'Que número vem a seguir?',
         stage: `<div class="pat">${s.map(n => `<span class="it num">${n}</span>`).join('')}<span class="q">?</span></div>`,
-        options: numOptions(r, ans, 3, 0, 20), answer: 'n' + ans, items: ['log.seq:' + (step === 1 ? 'mais1' : step === 2 ? 'mais2' : 'menos1')],
-        explain: { say: [PT(s.map(n => G.NUM_PT[n]).join(', ') + ', ' + G.NUM_PT[ans] + '!')] },
+        options: t >= 4 ? U.shuffle(r, [ans, ans + step, ans + (step > 0 ? 1 : -1)]).map(numOpt) : numOptions(r, ans, 3, 0, 20), answer: 'n' + ans, items: ['log.seq:' + (step > 0 ? 'mais' + step : 'menos' + -step)],
+        explain: { say: [PT(s.map(nPT).join(', ') + ', ' + nPT(ans) + '! Vai sempre ' + (step > 0 ? 'mais ' : 'menos ') + nPT(Math.abs(step)) + '.')] },
       });
     },
     intro: () => ({ title: 'Sequências', say: [PT('Numa sequência, as coisas seguem uma ordem. Pequeno, médio, grande!')], cards: [{ html: '<div class="pat"><span class="it" style="font-size:28px">🦕</span><span class="it" style="font-size:44px">🦕</span><span class="it" style="font-size:62px">🦕</span></div>', say: [PT('Pequeno, médio, grande.')] }] }),
@@ -214,20 +235,25 @@
     rec(0); return count;
   }
   G.sudokuSolveCount = solveCount;
+  const SUDOKU_SYMS6 = [['🦕', '🦖', '🥚', '🌴', '🌋', '🦴'], ['🔴', '🔵', '🟡', '🟢', '🟣', '🟠'], ['🐶', '🐱', '🐰', '🐻', '🐸', '🐵']];
   const SUDOKU_SYMS = [['🦕', '🦖', '🥚', '🌴'], ['🐶', '🐱', '🐰', '🐻'], ['🍎', '🍌', '🍇', '🍓'], ['🔴', '🔵', '🟡', '🟢']];
   const sud = {
     grelha: {
-      name: 'Grelhas', maxTier: 5, tasks: 1,
+      name: 'Grelhas', maxTier: 7, tasks: 1,
       gen(r, t) {
-        const n = t <= 2 ? 3 : 4; const box = n === 4 ? [2, 2] : null;
-        const holes = [2, 4, 5, 8, 10][t - 1];
+        const n = t <= 2 ? 3 : t <= 5 ? 4 : 6; const box = n === 4 ? [2, 2] : n === 6 ? [2, 3] : null;
+        const holes = [2, 4, 5, 8, 10, 14, 20][t - 1];
         let sol;
         if (n === 3) { const base = [0, 1, 2]; sol = [0, 1, 2].map(i => base.map(j => (i + j) % 3)); }
+        else if (n === 6) sol = U.range(0, 5).map(rr => U.range(0, 5).map(c => (c + 3 * (rr % 2) + Math.floor(rr / 2)) % 6));
         else sol = [[0, 1, 2, 3], [2, 3, 0, 1], [1, 0, 3, 2], [3, 2, 1, 0]];
         // permutações que preservam a validade
         const perm = U.shuffle(r, U.range(0, n - 1)); sol = sol.map(row => row.map(v => perm[v]));
         if (n === 3) { sol = U.shuffle(r, sol); const cp = U.shuffle(r, [0, 1, 2]); sol = sol.map(row => cp.map(c => row[c])); }
-        else {
+        else if (n === 6) {
+          const rows = []; U.shuffle(r, [0, 1, 2]).forEach(b => U.shuffle(r, [0, 1]).forEach(k => rows.push(sol[b * 2 + k]))); sol = rows;
+          const cols = []; U.shuffle(r, [0, 1]).forEach(st => U.shuffle(r, [0, 1, 2]).forEach(k => cols.push(st * 3 + k))); sol = sol.map(row => cols.map(c => row[c]));
+        } else {
           const bands = U.shuffle(r, [0, 1]); const rows = []; bands.forEach(b => U.shuffle(r, [0, 1]).forEach(k => rows.push(sol[b * 2 + k]))); sol = rows;
           const stacks = U.shuffle(r, [0, 1]); const cols = []; stacks.forEach(s => U.shuffle(r, [0, 1]).forEach(k => cols.push(s * 2 + k))); sol = sol.map(row => cols.map(c => row[c]));
           if (r() < 0.5) sol = sol[0].map((_, c) => sol.map(row => row[c]));
@@ -240,11 +266,11 @@
           grid[rr][cc] = null;
           if (solveCount(grid, n, box) === 1) removed++; else grid[rr][cc] = keep;
         }
-        const symbols = U.pick(r, SUDOKU_SYMS).slice(0, n);
-        return { module: 'sudoku', n, box, symbols, grid, sol, say: [PT(n === 3 ? 'Completa a grelha. Em cada linha e em cada coluna, cada figura aparece só uma vez.' : 'Completa a grelha. Cada figura aparece uma vez em cada linha, em cada coluna e em cada quadrado.')], text: 'Completa a grelha', items: ['sud.grelha:' + n + 'x' + n] };
+        const symbols = (n === 6 ? U.pick(r, SUDOKU_SYMS6) : U.pick(r, SUDOKU_SYMS)).slice(0, n);
+        return { module: 'sudoku', n, box, symbols, grid, sol, say: [PT(n === 6 ? 'Sudoku grande! Cada figura aparece uma vez em cada linha, em cada coluna e em cada retângulo.' : n === 3 ? 'Completa a grelha. Em cada linha e em cada coluna, cada figura aparece só uma vez.' : 'Completa a grelha. Cada figura aparece uma vez em cada linha, em cada coluna e em cada quadrado.')], text: 'Completa a grelha', items: ['sud.grelha:' + n + 'x' + n] };
       },
       intro: t => ({
-        title: t <= 2 ? 'O que é um sudoku?' : 'Sudoku com quadrados',
+        title: t <= 2 ? 'O que é um sudoku?' : t >= 6 ? 'Sudoku grande' : 'Sudoku com quadrados',
         say: [PT(t <= 2 ? 'No sudoku, cada figura aparece só uma vez em cada linha, deitada, e em cada coluna, em pé. Se já lá está um dinossauro, não podemos pôr outro igual! Toca num espaço vazio e depois na figura.' : 'Agora a grelha é maior e tem quatro quadrados. Cada figura aparece uma vez em cada linha, em cada coluna, e também em cada quadrado.')],
         cards: [{ html: '<div class="mini-sud"><span>🦕</span><span>🦖</span><span>🥚</span><span>🦖</span><span>🥚</span><span>🦕</span><span>🥚</span><span>🦕</span><span class="pulse">🦖</span></div>', say: [PT('Nesta linha já há dinossauro verde e ovo. Falta o dinossauro vermelho!')] }],
       }),
@@ -305,6 +331,24 @@
     family: 'Desenhar letras na areia, na farinha ou com o dedo nas costas uns dos outros.',
   };
 
+  const SPELL = { 1: ['sol', 'lua', 'uva', 'ovo', 'pato', 'gato', 'bola', 'mala', 'sapo', 'dado', 'bota', 'vaca', 'casa', 'mota', 'rato', 'gota', 'sino', 'cama', 'pera', 'fogo', 'neve', 'sumo'], 2: ['pato', 'gato', 'bola', 'sapo', 'dado', 'bota', 'vaca', 'casa', 'mota', 'cama', 'pera', 'sumo', 'peixe', 'chave', 'folha', 'leite', 'tomate', 'banana', 'cavalo', 'morango'] };
+  let_.palavras = {
+    name: 'Construir palavras', maxTier: 3, tasks: 2,
+    gen(r, t, ctx) {
+      const pool = t === 3 ? SPELL[2] : t === 2 ? SPELL[1].filter(w => w.length <= 4) : SPELL[1];
+      const f = focusOf(ctx, 'let.pal:'); const id = f.length && G.WORD[f[0].split(':')[1]] ? f[0].split(':')[1] : U.pick(r, pool);
+      const W = id.toUpperCase().split('');
+      const given = W.map(() => t !== 1);
+      if (t === 1) { const miss = r() < 0.6 ? 0 : U.int(r, 1, W.length - 1); W.forEach((_, i) => { given[i] = i !== miss; }); }
+      else W.forEach((_, i) => { given[i] = false; });
+      const need = W.filter((_, i) => !given[i]);
+      const extra = U.sample(r, VOWELS.concat(CONS).filter(L => !W.includes(L)), t === 1 ? 2 : t === 2 ? 0 : 2);
+      return { module: 'spell', word: id, letters: W, given, e: G.WORD[id].e, tiles: (() => { let tl, g = 0; do { tl = U.shuffle(r, need.concat(extra)); } while (g++ < 10 && need.length > 1 && tl.join('') === need.join('')); return tl; })(), say: [PT(t === 1 ? 'Que letra falta em ' + id + '?' : 'Forma a palavra ' + id + '. Toca nas letras pela ordem.')], text: t === 1 ? 'Que letra falta?' : 'Forma a palavra', items: ['let.pal:' + id] };
+    },
+    intro: () => ({ title: 'Construir palavras', say: [PT('As letras juntam-se para fazer palavras. Pê, á, tê, ó: pato! Vamos construir palavras com letras.')], cards: [{ html: emo('🦆', 'big') + '<div class="slots">' + 'PATO'.split('').map(L => `<span class="slot fill">${L}</span>`).join('') + '</div>', say: [PT('pato')] }] }),
+    family: 'Escrever palavras curtas com letras magnéticas no frigorífico.',
+  };
+
   // ---------- CONSCIÊNCIA FONOLÓGICA ----------
   const fon = {};
   const CLOSE_INI = { p: ['b'], b: ['p'], t: ['d'], d: ['t'], k: ['g'], g: ['k'], f: ['v'], v: ['f'], s: ['x', 'j'], x: ['s', 'j'], j: ['x'] };
@@ -351,6 +395,19 @@
     },
     intro: () => ({ title: 'Bocadinhos das palavras', say: [PT('As palavras dividem-se em bocadinhos. Sa… pa… to! Três palmas! Toca para ouvir.')], cards: [{ html: emo('👞', 'big') + dots(3), say: [PT('sa… pa… to')] }, { html: emo('⚽', 'big') + dots(2), say: [PT('bo… la')] }, { html: emo('☀️', 'big') + dots(1), say: [PT('sol')] }] }),
     family: 'Bater palmas aos bocadinhos dos nomes da família: A-fon-so!',
+  };
+  fon.juntar = {
+    name: 'Juntar sílabas', maxTier: 2,
+    gen(r, t, ctx) {
+      const pool = G.WORDS.filter(w => w.syl.length >= 2 && w.syl.length <= (t === 1 ? 3 : 5));
+      const f = focusOf(ctx, 'fon.junt:'); const w = f.length && G.WORD[f[0].split(':')[1]] ? G.WORD[f[0].split(':')[1]] : U.pick(r, pool);
+      let dis = t === 2 ? G.WORDS.filter(x => x !== w && x.syl[0] === w.syl[0]) : [];
+      dis = U.sample(r, dis, 1).concat(U.sample(r, G.WORDS.filter(x => x !== w && !dis.includes(x) && x.syl[0] !== w.syl[0]), 3)).slice(0, t === 1 ? 2 : 3);
+      const parts = []; w.syl.forEach((sy, i) => { parts.push(PT(sy)); if (i < w.syl.length - 1) parts.push({ pause: 350 }); });
+      return choice({ say: [PT('Ouve os bocadinhos e junta-os:')].concat(parts, [PT('Que palavra é?')]), text: 'Junta os bocadinhos', stage: `<div class="sylrow">${w.syl.map(() => '<span>?</span>').join('')}</div>`, stageSay: parts, options: U.shuffle(r, [w, ...dis]).map(wordOpt), answer: 'w_' + w.id, items: ['fon.junt:' + w.id], explain: { say: [PT(w.syl.join('… ') + '… ' + w.id + '!')], syl: w.syl } });
+    },
+    intro: () => ({ title: 'Juntar bocadinhos', say: [PT('Ouve os bocadinhos e junta-os para descobrir a palavra. Ba… na… na… banana!')], cards: [{ html: emo('🍌', 'big'), say: [PT('ba'), { pause: 300 }, PT('na'), { pause: 300 }, PT('na'), PT('banana!')] }] }),
+    family: 'Dizer palavras aos bocadinhos ("sa-pa-to") e a criança adivinha.',
   };
   fon.discriminacao = {
     name: 'Discriminação auditiva', maxTier: 2, defaultPrio: 0, therapist: true,
@@ -402,17 +459,18 @@
   const ing = {};
   function vocabSub(cat, label) {
     return {
-      name: label, maxTier: 2, isVocab: cat,
+      name: label, maxTier: 3, isVocab: cat,
       gen(r, t, ctx) {
-        const all = G.EN_VOCAB[cat]; const pool = t === 1 ? all.slice(0, 5) : all;
+        const all = G.EN_VOCAB[cat]; const mixed = [].concat(...Object.entries(G.EN_VOCAB).filter(([k]) => k !== 'emocoes').map(([, v]) => v));
+        const pool = t === 1 ? all.slice(0, 5) : all;
         const f = focusOf(ctx, 'ing.w:');
         const focusW = f.map(x => x.split(':')[1]).find(en => pool.some(p => p.en === en));
         const w = focusW ? pool.find(p => p.en === focusW) : U.pick(r, pool);
-        const opts = U.shuffle(r, [w, ...U.sample(r, pool.filter(p => p !== w), t === 1 ? 2 : 3)]);
-        return choice({ say: [PT('Ouve e toca em:'), EN(w.en)], text: 'Ouve e toca', stage: '', stageSay: [EN(w.en)], options: opts.map(p => ({ id: 'e_' + p.en, html: emo(p.e, 'big'), say: [EN(p.en)] })), answer: 'e_' + w.en, items: ['ing.w:' + w.en], explain: { say: [EN(w.en), PT('quer dizer ' + w.pt + '.')] } });
+        const opts = U.shuffle(r, [w, ...U.sample(r, (t === 3 ? mixed : pool).filter(p => p !== w && p.en !== w.en), t === 1 ? 2 : t === 2 ? 3 : 5)]);
+        return choice({ say: t === 3 ? [EN('Find the ' + w.en)] : [PT('Ouve e toca em:'), EN(w.en)], text: 'Ouve e toca', stage: '', stageSay: [EN(w.en)], options: opts.map(p => ({ id: 'e_' + p.en, html: emo(p.e, 'big'), say: [EN(p.en)] })), answer: 'e_' + w.en, items: ['ing.w:' + w.en], explain: { say: [EN(w.en), PT('quer dizer ' + w.pt + '.')] } });
       },
       intro: t => {
-        const all = G.EN_VOCAB[cat]; const words = t === 1 ? all.slice(0, 5) : all.slice(5);
+        const all = G.EN_VOCAB[cat]; const words = t === 1 ? all.slice(0, 5) : t === 2 ? all.slice(5) : all;
         return { title: 'New words!', say: [PT('Vamos aprender palavras em inglês. Toca em cada imagem para ouvir.')], cards: words.map(p => ({ html: emo(p.e, 'big') + `<small>${p.pt}</small>`, say: [EN(p.en), PT(p.pt)] })) };
       },
       family: 'Dizer em inglês os nomes de ' + label.toLowerCase() + ' que aparecem em livros ou na rua.',
@@ -461,8 +519,14 @@
   const POS = { on: { pt: 'em cima', css: 'top:2%;left:34%' }, under: { pt: 'debaixo', css: 'top:58%;left:34%' }, 'next to': { pt: 'ao lado', css: 'top:40%;left:68%' } };
   const ANIMALS_PL = [['cat', 'cats', '🐱'], ['dog', 'dogs', '🐶'], ['duck', 'ducks', '🦆'], ['pig', 'pigs', '🐷'], ['bird', 'birds', '🐦']];
   ing.compreensao = {
-    name: 'Compreensão oral', maxTier: 2,
+    name: 'Compreensão oral', maxTier: 3,
     gen(r, t, ctx) {
+      if (t === 3) {
+        const [c1, c2] = U.sample(r, G.EN_COLORS.slice(0, 6), 2); const n = U.int(r, 2, 4); const m = n === 2 ? 3 : n - 1;
+        const g = (c, k) => `<div class="grp small">${U.range(1, k).map(() => balloon(c.c, 38)).join('')}</div>`;
+        const say = [EN('Find ' + G.NUM_EN[n] + ' ' + c1.en + ' balloons')];
+        return choice({ say, text: 'Listen and find', stage: '', stageSay: say, options: U.shuffle(r, [{ id: 'ok', html: g(c1, n) }, { id: 'c', html: g(c2, n) }, { id: 'n', html: g(c1, m) }]), answer: 'ok', items: ['ing.comp:num-cor'], wide: true, explain: { say: [EN(G.NUM_EN[n] + ' ' + c1.en + ' balloons'), PT('quer dizer ' + G.NUM_PT[n] + ' balões ' + c1.pt.replace(/o$/, 'os').replace('azul', 'azuis').replace('verde', 'verdes') + '.')] } });
+      }
       if (t === 1) {
         const [a, b] = U.sample(r, ANIMALS_PL, 2); const n = U.int(r, 2, 4); const m = n === 2 ? 3 : n - 1;
         const opts = [{ id: 'ok', html: grp(a[2], n, 'small') }, { id: 'n', html: grp(a[2], m, 'small') }, { id: 'a', html: grp(b[2], n, 'small') }];
@@ -474,7 +538,8 @@
       const say = [EN('The ' + a[0] + ' is ' + rel + ' the chair')];
       return choice({ say, text: 'Listen and find', stage: '', stageSay: say, options: U.shuffle(r, Object.keys(POS)).map(k => ({ id: 'p_' + k, html: scene(k) })), answer: 'p_' + rel, items: ['ing.pos:' + rel], wide: true, explain: { say: [EN(rel), PT('quer dizer ' + POS[rel].pt + '.')] } });
     },
-    intro: t => t === 1 ? { title: 'Listen!', say: [PT('Agora ouvimos frases em inglês. Find two cats quer dizer: encontra dois gatos.')], cards: [{ html: grp('🐱', 2, 'small'), say: [EN('two cats')] }] }
+    intro: t => t === 3 ? { title: 'Number + colour', say: [PT('Agora ouves o número e a cor. Find two red balloons: encontra dois balões vermelhos.')], cards: [{ html: `<div class="grp small">${balloon('#e53935', 26)}${balloon('#e53935', 26)}</div>`, say: [EN('two red balloons')] }] }
+      : t === 1 ? { title: 'Listen!', say: [PT('Agora ouvimos frases em inglês. Find two cats quer dizer: encontra dois gatos.')], cards: [{ html: grp('🐱', 2, 'small'), say: [EN('two cats')] }] }
       : { title: 'On, under, next to', say: [PT('On é em cima. Under é debaixo. Next to é ao lado. Toca para ouvir.')], cards: Object.keys(POS).map(k => ({ html: `<div class="scene"><span class="chair">🪑</span><span class="who" style="${POS[k].css}">🐱</span></div>`, say: [EN(k), PT(POS[k].pt)] })) },
     family: 'Dar instruções simples em inglês durante uma brincadeira: "put the teddy on the chair".',
   };
@@ -529,13 +594,13 @@
     family: 'Copiar uma pequena fila de brinquedos feita por um adulto.',
   };
   vis.escondidos = {
-    name: 'Objetos escondidos', maxTier: 3, tasks: 1,
+    name: 'Objetos escondidos', maxTier: 4, tasks: 1,
     gen(r, t) { return hiddenScene(r, t, 'vis.esc:' + t); },
     intro: () => ({ title: 'Detetive!', say: [PT('Há coisas escondidas no desenho. Procura com atenção e toca em cada uma. Em cima aparece quantas faltam.')], cards: [] }),
     family: 'Esconder 3 brinquedos pequenos numa sala e procurar juntos.',
   };
   function hiddenScene(r, t, item, forceTarget) {
-    const cfg = [{ k: 3, d: 6, s: 56 }, { k: 4, d: 14, s: 46 }, { k: 5, d: 24, s: 38 }][t - 1];
+    const cfg = [{ k: 3, d: 6, s: 56 }, { k: 4, d: 14, s: 46 }, { k: 5, d: 24, s: 38 }, { k: 6, d: 34, s: 32 }][t - 1];
     const pair = U.pick(r, G.SUBTLE);
     const target = forceTarget || pair[0];
     const distractPool = ['🌴', '🌿', '🪨', '🌸', '🍄', '🐌', '🦋', '🌳', '🍂', '🌼', '🐞', '🪵'].filter(x => x !== target);
@@ -543,22 +608,22 @@
     const slots = U.shuffle(r, U.range(0, cols * rows - 1)).slice(0, cfg.k + cfg.d);
     const scene = slots.map((s, i) => {
       const isT = i < cfg.k;
-      const e = isT ? target : (t === 3 && i < cfg.k + 3 && !forceTarget ? pair[1] : U.pick(r, distractPool));
+      const e = isT ? target : (t >= 3 && i < cfg.k + (t === 4 ? 6 : 3) && !forceTarget ? pair[1] : U.pick(r, distractPool));
       return { id: 'h' + i, e, t: isT, x: ((s % cols) + 0.15 + r() * 0.7) / cols * 100, y: (Math.floor(s / cols) + 0.15 + r() * 0.7) / rows * 100, rot: U.int(r, -25, 25), s: cfg.s };
     });
     return { module: 'findall', target, count: cfg.k, scene: U.shuffle(r, scene), say: [PT('Encontra todos os ' + (forceTarget === '🥚' ? 'ovos' : 'iguais a este') + '! São ' + G.NUM_PT[cfg.k] + '.')], text: 'Encontra todos', items: [item] };
   }
   G.hiddenScene = hiddenScene;
   vis.diferencas = {
-    name: 'Diferenças', maxTier: 3, tasks: 1,
+    name: 'Diferenças', maxTier: 4, tasks: 1,
     gen(r, t) {
-      const [cols, rows, k] = [[3, 2, 2], [3, 3, 3], [4, 3, 4]][t - 1];
+      const [cols, rows, k] = [[3, 2, 2], [3, 3, 3], [4, 3, 4], [4, 4, 5]][t - 1];
       const pool = [].concat(G.CATEGORIES.animais, G.CATEGORIES.frutos, G.CATEGORIES.dinos);
       const left = U.sample(r, pool, cols * rows);
       const right = left.slice(); const diffs = U.sample(r, U.range(0, left.length - 1), k);
       diffs.forEach(i => {
         const sub = G.SUBTLE.find(p => p.includes(left[i]));
-        right[i] = t === 3 && sub ? sub.find(x => x !== left[i]) : (r() < 0.25 ? '' : U.pick(r, pool.filter(x => !left.includes(x))));
+        right[i] = t >= 3 && sub ? sub.find(x => x !== left[i]) : (r() < 0.25 ? '' : U.pick(r, pool.filter(x => !left.includes(x))));
       });
       return { module: 'diff', cols, left, right, diffs, say: [PT('Os dois desenhos parecem iguais, mas há ' + G.NUM_PT[k] + ' diferenças. Toca nelas no desenho da direita.')], text: 'Encontra as diferenças', items: ['vis.dif:' + t] };
     },
@@ -576,7 +641,7 @@
     ['let', 'Letras', '🔤', '#3949ab', let_],
     ['sud', 'Sudoku', '🟩', '#43a047', sud],
   ];
-  const Cat = { version: '1.0.0', comps: {}, subs: {}, compOrder: [] };
+  const Cat = { version: '1.1.0', comps: {}, subs: {}, compOrder: [] };
   for (const [id, name, icon, color, subs] of COMPS) {
     Cat.comps[id] = { id, name, icon, color, subs: [] };
     Cat.compOrder.push(id);

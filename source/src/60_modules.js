@@ -234,6 +234,30 @@
     };
   };
 
+  // ---------- Construir palavras ----------
+  Mod.spell = function (task, root, api) {
+    root.innerHTML = `<div class="stage tappable"><span class="emo huge">${task.e}</span><span class="spk big">🔊</span></div>
+      <div class="spell"><div class="slots">${task.letters.map((L, i) => `<span class="slot ${task.given[i] ? 'given' : ''}" data-i="${i}">${task.given[i] ? L : ''}</span>`).join('')}</div>
+      <div class="tiles">${task.tiles.map((L, i) => `<button class="opt tile" data-k="${i}" data-l="${L}">${L}</button>`).join('')}</div></div>`;
+    U.$('.stage', root).onclick = () => api.say([G.PT(task.word)]);
+    const nextSlot = () => U.$$('.slot', root).find(s => !s.textContent);
+    U.$$('.tile', root).forEach(b => b.addEventListener('click', () => {
+      const sl = nextSlot(); if (!sl || b.classList.contains('used')) return;
+      const L = task.letters[+sl.dataset.i];
+      if (b.dataset.l === L) { sl.textContent = L; sl.classList.add('fill'); b.classList.add('used', 'off'); G.Audio.sfx('tap'); api.say([G.PT(G.LETTER_NAMES[L] || L)]); if (!nextSlot()) api.ok(); else api.step(); }
+      else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 500); api.bad(); }
+    }));
+    return {
+      hint(level) {
+        const sl = nextSlot(); if (!sl) return; const L = task.letters[+sl.dataset.i];
+        const b = U.$$('.tile', root).find(x => x.dataset.l === L && !x.classList.contains('used'));
+        if (level === 1) { b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 2500); return api.say([G.PT('A próxima letra é ' + G.LETTER_NAMES[L] + '.')]); }
+        b.click();
+      },
+      destroy() { },
+    };
+  };
+
   // ---------- Ouvir e repetir (sem gravação nem avaliação) ----------
   Mod.repeat = function (task, root, api) {
     root.innerHTML = `<div class="stage tappable"><span class="emo huge">${task.e}</span><span class="spk big">🔊</span></div>
