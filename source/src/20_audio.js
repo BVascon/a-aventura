@@ -46,6 +46,10 @@
       if (!Array.isArray(segs)) segs = [segs];
       if (!opts.queue) A.stop();
       const my = token;
+      if (G.Music) G.Music.duck(true);
+      try { await A._sayInner(segs, my); } finally { if (my === token && G.Music) G.Music.duck(false); }
+    },
+    async _sayInner(segs, my) {
       for (const s of segs) {
         if (my !== token) return;
         if (!s) continue;

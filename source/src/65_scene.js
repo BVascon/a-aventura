@@ -26,6 +26,9 @@
     gear: sv(`<circle ${ST} cx="24" cy="24" r="6"/><path ${ST} d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4 4M33 33l4 4M37 11l-4 4M15 33l-4 4"/>`),
     gift: sv(`<rect ${ST} x="8" y="18" width="32" height="22" rx="2"/><path ${ST} d="M6 18h36M24 18v22M24 18c-4-8-12-8-11-3 1 4 11 3 11 3zM24 18c4-8 12-8 11-3-1 4-11 3-11 3z"/>`),
     play: sv(`<path d="M16 10l22 14-22 14z" fill="currentColor"/>`),
+    music: sv(`<path ${ST} d="M18 34V12l20-5v22"/><circle cx="13" cy="34" r="5" fill="currentColor"/><circle cx="33" cy="29" r="5" fill="currentColor"/>`),
+    mute: sv(`<path ${ST} d="M18 34V12l20-5v22"/><circle cx="13" cy="34" r="5" fill="currentColor"/><circle cx="33" cy="29" r="5" fill="currentColor"/><path ${ST} d="M8 8l32 32" stroke="#ff6b5e"/>`),
+    lockpad: sv(`<rect ${ST} x="12" y="21" width="24" height="18" rx="3"/><path ${ST} d="M17 21v-5a7 7 0 0 1 14 0v5"/>`),
     map: sv(`<path ${ST} d="M6 12l12-4 12 4 12-4v28l-12 4-12-4-12 4zM18 8v28M30 12v28"/>`),
   };
   G.icon = (k) => G.ICONS[k] || G.ICONS.star;

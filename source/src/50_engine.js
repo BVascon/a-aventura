@@ -14,7 +14,7 @@
     // Garante valores iniciais seguros para campos novos (catálogo ou app atualizados) sem apagar dados.
     ensureDefaults(p) {
       const C = Cat();
-      p.settings = Object.assign({ minigameInterval: 3, englishVariant: 'en-GB', readingMode: false, pauseMin: 12, pauseOn: true, limitOn: false, limitMin: 20, graceMin: 2, voiceVol: 1, sfxVol: 0.5, rate: 0.9, assessOn: true, minigamesOn: { snake: true, memory: true, eggs: true }, favGame: null, upAfter: 2 }, p.settings || {});
+      p.settings = Object.assign({ minigameInterval: 3, englishVariant: 'en-GB', readingMode: false, pauseMin: 12, pauseOn: true, limitOn: false, limitMin: 20, graceMin: 2, voiceVol: 1, sfxVol: 0.5, rate: 0.9, assessOn: true, minigamesOn: { snake: true, memory: true, eggs: true }, favGame: null, upAfter: 2, musicOn: true, musicVol: 0.35 }, p.settings || {});
       p.settings.minigamesOn = Object.assign({ snake: true, memory: true, eggs: true }, p.settings.minigamesOn);
       p.prio = p.prio || {}; p.subPrio = p.subPrio || {}; p.tiers = p.tiers || {}; p.assessed = p.assessed || {};
       for (const cid of C.compOrder) {

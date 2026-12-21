@@ -91,7 +91,42 @@
         if (!E().canOpen(App.p, n)) { App.toast('Esse nível ainda está bloqueado 🔒'); return App.map(); }
         return App.openLevel(n);
       }
-      App.map();
+      App.menu();
+    },
+    // ---------- Menu inicial ----------
+    menu() {
+      App.stopPlay();
+      const p = App.p, th = App.theme();
+      const musicOn = p.settings.musicOn !== false;
+      const flies = U.range(1, 14).map(i => `<i style="left:${(i * 37) % 100}%;top:${20 + (i * 53) % 70}%;animation-delay:${(i * 0.7) % 5}s;animation-duration:${6 + (i % 5)}s"></i>`).join('');
+      App.root().innerHTML = `<div class="screen menu" style="${G.sceneCSS(p.theme)}">
+        <div class="menu-bg" id="mbg"></div><div class="flies">${flies}</div>
+        <button class="hud-btn music ${musicOn ? '' : 'off'}" id="mus" aria-label="Música">${G.icon(musicOn ? 'music' : 'mute')}</button>
+        <div class="menu-center">
+          <div class="menu-avatar">${p.avatar}</div>
+          <h1 class="logo"><small>A Aventura do</small><span>${U.esc(p.name)}</span></h1>
+          <div class="menu-world">${th.name}</div>
+          <button class="btn play big menu-play" id="mplay">${G.icon('play')}Jogar</button>
+          <button class="btn ghost menu-parents" id="mpar">${G.icon('lockpad')}Área dos pais</button>
+        </div><div class="subtitle"></div></div>`;
+      const bg = $('#mbg'); const drawBg = () => { bg.innerHTML = G.drawScene(p.theme, bg.clientWidth, bg.clientHeight, p.seed + 3); };
+      drawBg();
+      App._menuResize && window.removeEventListener('resize', App._menuResize);
+      App._menuResize = () => { if ($('#mbg')) drawBg(); }; window.addEventListener('resize', App._menuResize);
+      G.Music.vol = musicOn ? (p.settings.musicVol ?? 0.35) : 0;
+      // os navegadores só deixam tocar som depois de um toque: a música começa no primeiro toque
+      const startMusic = () => { if ($('.menu') && p.settings.musicOn !== false) G.Music.start(); };
+      startMusic();
+      App.root().addEventListener('pointerdown', startMusic, { once: true });
+      $('#mus').onclick = async e => {
+        e.stopPropagation(); p.settings.musicOn = !(p.settings.musicOn !== false);
+        if (p.settings.musicOn) { G.Music.vol = p.settings.musicVol ?? 0.35; G.Music.start(); } else G.Music.stop(0.3);
+        e.currentTarget.innerHTML = G.icon(p.settings.musicOn ? 'music' : 'mute'); e.currentTarget.classList.toggle('off', !p.settings.musicOn);
+        await App.save();
+      };
+      $('#mplay').onclick = () => { G.Music.stop(); App.map(); };
+      $('#mpar').onclick = async () => { if (await App.parentGate()) { G.Music.stop(); G.Parents.open(); } };
+      if (!App._greeted) { App._greeted = true; setTimeout(() => { if ($('.menu')) A.say([PT('Olá, ' + p.name + '! Vamos à aventura?')]); }, 700); }
     },
     pickProfile(profiles) {
       App.stopPlay();
@@ -161,7 +196,7 @@
           <span class="hud-pill gold">${G.icon('star')}<b>${p.rewards.stars}</b></span>
           ${toGo ? `<span class="hud-pill quest">${G.icon(nextSpecial && nodes.find(x => x.n === nextSpecial && x.lvl) ? nodes.find(x => x.n === nextSpecial).lvl.game : 'eggs')}Desafio especial em <b>${toGo}</b></span>` : ''}
           ${p.rewards.pending ? `<button class="hud-btn gift" id="gift">${G.icon('gift')}<b>${p.rewards.pending}</b></button>` : ''}
-          <button class="hud-btn gear" id="gear" aria-label="Pais (manter premido)">${G.icon('gear')}</button></header>
+          <button class="hud-btn gear" id="mhome" aria-label="Menu inicial">${G.icon('home')}</button></header>
         <div class="map" id="mapsc"><div class="track" id="track"></div></div>
         <button class="btn play big" id="playcur">${G.icon('play')}${cur.kind === 'special' ? 'Desafio especial' : 'Jogar'}</button>
         <div class="subtitle"></div></div>`;
@@ -197,7 +232,7 @@
       window.addEventListener('resize', App._mapResize);
       $('#playcur').onclick = () => App.openLevel(cur.n);
       if ($('#gift')) $('#gift').onclick = () => App.chooseReward();
-      G.Parents.bindGear($('#gear'));
+      $('#mhome').onclick = () => App.menu();
     },
 
     chooseReward() {
@@ -227,7 +262,7 @@
       App.play();
     },
     async startTraining(sid) { E().buildTraining(App.p, sid); await App.save(); App.play(); },
-    stopPlay() { if (App.mod) { try { App.mod.destroy(); } catch (e) { } App.mod = null; } A.stop(); App.playing = false; },
+    stopPlay() { if (G.Music && !document.querySelector('.menu')) G.Music.stop(0.4); if (App.mod) { try { App.mod.destroy(); } catch (e) { } App.mod = null; } A.stop(); App.playing = false; },
     async play() {
       App.stopPlay();
       const p = App.p, cur = p.current; if (!cur) return App.map();

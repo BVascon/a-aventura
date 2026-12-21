@@ -28,11 +28,11 @@
       if (fromTraining) P.tab = 'competencias';
       P.render();
     },
-    close() { P.isOpen = false; App().save(); App().map(); },
+    close() { P.isOpen = false; App().save(); App().menu(); },
     render() {
       const p = App().p;
       const tabs = [['resumo', 'Resumo'], ['competencias', 'Competências'], ['sons', 'Sons-alvo'], ['definicoes', 'Definições'], ['historico', 'Histórico'], ['perfis', 'Perfis'], ['dados', 'Dados']];
-      App().root().innerHTML = `<div class="screen parents"><header class="pbar"><b>Área dos pais · ${U.esc(p.name)}</b><button class="btn go" id="pclose">Voltar ao jogo</button></header>
+      App().root().innerHTML = `<div class="screen parents"><header class="pbar"><b>Área dos pais · ${U.esc(p.name)}</b><button class="btn go" id="pclose">Voltar ao menu</button></header>
         <nav class="ptabs">${tabs.map(([k, l]) => `<button class="${k === P.tab ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</nav><main class="pbody" id="pbody"></main></div>`;
       $('#pclose').onclick = P.close;
       $$('.ptabs button').forEach(b => b.onclick = () => { P.tab = b.dataset.t; P.render(); });
@@ -158,6 +158,7 @@
         <fieldset><legend>Som</legend>
           <label>Volume da voz <input type="range" id="voiceVol" min="0" max="1" step="0.1" value="${s.voiceVol}"></label>
           <label>Volume dos efeitos <input type="range" id="sfxVol" min="0" max="1" step="0.1" value="${s.sfxVol}"></label>
+          <label><input type="checkbox" id="musicOn" ${s.musicOn !== false ? 'checked' : ''}> Música no menu inicial, volume <input type="range" id="musicVol" min="0.05" max="1" step="0.05" value="${s.musicVol ?? 0.35}"></label>
           <label>Velocidade da voz <input type="range" id="rate" min="0.6" max="1.1" step="0.05" value="${s.rate}"></label>
           ${P.voiceStatusHTML()}<div class="row"><button class="btn ghost sm" id="tpt">▶ pt-PT</button><button class="btn ghost sm" id="ten">▶ Inglês</button></div></fieldset>
         <button class="btn ghost" id="chpin">Mudar PIN</button></div>`;
@@ -178,6 +179,8 @@
       $('#limitMin').onchange = e => { s.limitMin = U.clamp(+e.target.value || 20, 5, 120); save(); };
       $('#graceMin').onchange = e => { s.graceMin = U.clamp(+e.target.value || 0, 0, 10); save(); };
       $('#extend').onclick = () => { G.Session.extend(10); save('Sessão prolongada 10 minutos.'); };
+      $('#musicOn').onchange = e => { s.musicOn = e.target.checked; save(); };
+      $('#musicVol').onchange = e => { s.musicVol = +e.target.value; save(); };
       ['voiceVol', 'sfxVol', 'rate'].forEach(k => $('#' + k).onchange = e => { s[k] = +e.target.value; save(); });
       $('#tpt').onclick = () => A.say([PT('Olá! Toca no número certo.')]);
       $('#ten').onclick = () => A.say([G.EN('Find the blue balloon')]);

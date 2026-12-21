@@ -30,8 +30,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .muted{color:var(--muted)} .small{font-size:13px}
 .tag{background:#eceff1;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800;color:#37474f} .tag.th{background:#f3e5f5;color:#6a1b9a}
 /* Fundos dos ecrãs de jogo */
-.mapscreen,.play,.intro,.done,.rest,.who{background:radial-gradient(ellipse at 50% 120%,var(--sky2),transparent 70%),linear-gradient(var(--sky0),var(--sky1));color:#fff}
-.play::before,.intro::before{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,var(--near));pointer-events:none}
+.mapscreen,.screen.play,.intro,.done,.rest,.who,.menu{background:radial-gradient(ellipse at 50% 120%,var(--sky2),transparent 70%),linear-gradient(var(--sky0),var(--sky1));color:#fff}
+.screen.play::before,.screen.intro::before{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,var(--near));pointer-events:none}
 /* HUD */
 .hud{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:10px;padding:12px 14px;flex-wrap:wrap;pointer-events:none}
 .hud>*{pointer-events:auto}
@@ -204,3 +204,19 @@ details.comp{background:#fff;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,
 .prow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .rest p{font-size:20px}
 @media (max-height:620px){.opt{min-height:96px}.btn.icon{width:48px;height:48px}.node{width:76px;height:76px}.node.cur{width:96px;height:96px}}
+
+/* Menu inicial */
+.menu{align-items:center;justify-content:center}
+.menu-bg{position:absolute;inset:0;overflow:hidden} .menu-bg svg{position:absolute;inset:0}
+.menu::after{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 30%,rgba(0,0,0,.55) 100%);pointer-events:none}
+.flies{position:absolute;inset:0;pointer-events:none;z-index:1} .flies i{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff6a8;box-shadow:0 0 12px 4px rgba(255,240,120,.7);animation:fly 7s ease-in-out infinite alternate;opacity:.8}
+@keyframes fly{0%{transform:translate(0,0);opacity:.2}50%{opacity:.95}100%{transform:translate(40px,-60px);opacity:.3}}
+.menu-center{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:24px 40px}
+.menu-avatar{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;font-size:66px;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e0a22a);border:5px solid #fff3c4;box-shadow:0 8px 0 #7a5410,0 0 40px 8px rgba(255,200,80,.45);animation:float 3s ease-in-out infinite;font-family:"Noto Color Emoji",sans-serif}
+.logo{margin:0;display:flex;flex-direction:column;align-items:center;line-height:.95}
+.logo small{font-size:clamp(22px,3vw,32px);color:#ffe9a8;text-shadow:0 3px 0 rgba(0,0,0,.5)}
+.logo span{font-size:clamp(58px,10vw,104px);background:linear-gradient(#fff6c8,#f5c542 55%,#e08a1a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #6b3a06) drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.menu-world{font-family:var(--display);font-size:18px;color:#d8f0d0;background:rgba(6,16,14,.6);border:2px solid rgba(245,197,66,.4);border-radius:999px;padding:4px 16px}
+.menu .btn.play.menu-play{position:static;font-size:34px;padding:18px 56px;margin-top:8px}
+.menu-parents{font-size:18px;opacity:.95}
+.hud-btn.music{position:absolute;top:14px;right:14px;z-index:5;width:54px;justify-content:center;padding:0} .hud-btn.music.off{opacity:.6}

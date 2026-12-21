@@ -1,6 +1,6 @@
 /* Arranque */
 'use strict';
-G.VERSION = '0.2.0';
+G.VERSION = '0.3.0';
 G.Audio.resolveRec = async (name) => (G.App.p ? G.Store.getMedia(G.App.p.id, name) : null);
 window.addEventListener('hashchange', () => { if (G.App.p && !G.Parents.isOpen) G.App.route(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.App.p) { G.Audio.stop(); G.App.save(); } });

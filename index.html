@@ -46,8 +46,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .muted{color:var(--muted)} .small{font-size:13px}
 .tag{background:#eceff1;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800;color:#37474f} .tag.th{background:#f3e5f5;color:#6a1b9a}
 /* Fundos dos ecrãs de jogo */
-.mapscreen,.play,.intro,.done,.rest,.who{background:radial-gradient(ellipse at 50% 120%,var(--sky2),transparent 70%),linear-gradient(var(--sky0),var(--sky1));color:#fff}
-.play::before,.intro::before{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,var(--near));pointer-events:none}
+.mapscreen,.screen.play,.intro,.done,.rest,.who,.menu{background:radial-gradient(ellipse at 50% 120%,var(--sky2),transparent 70%),linear-gradient(var(--sky0),var(--sky1));color:#fff}
+.screen.play::before,.screen.intro::before{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,var(--near));pointer-events:none}
 /* HUD */
 .hud{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:10px;padding:12px 14px;flex-wrap:wrap;pointer-events:none}
 .hud>*{pointer-events:auto}
@@ -220,6 +220,22 @@ details.comp{background:#fff;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,
 .prow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .rest p{font-size:20px}
 @media (max-height:620px){.opt{min-height:96px}.btn.icon{width:48px;height:48px}.node{width:76px;height:76px}.node.cur{width:96px;height:96px}}
+
+/* Menu inicial */
+.menu{align-items:center;justify-content:center}
+.menu-bg{position:absolute;inset:0;overflow:hidden} .menu-bg svg{position:absolute;inset:0}
+.menu::after{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 30%,rgba(0,0,0,.55) 100%);pointer-events:none}
+.flies{position:absolute;inset:0;pointer-events:none;z-index:1} .flies i{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff6a8;box-shadow:0 0 12px 4px rgba(255,240,120,.7);animation:fly 7s ease-in-out infinite alternate;opacity:.8}
+@keyframes fly{0%{transform:translate(0,0);opacity:.2}50%{opacity:.95}100%{transform:translate(40px,-60px);opacity:.3}}
+.menu-center{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:24px 40px}
+.menu-avatar{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;font-size:66px;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e0a22a);border:5px solid #fff3c4;box-shadow:0 8px 0 #7a5410,0 0 40px 8px rgba(255,200,80,.45);animation:float 3s ease-in-out infinite;font-family:"Noto Color Emoji",sans-serif}
+.logo{margin:0;display:flex;flex-direction:column;align-items:center;line-height:.95}
+.logo small{font-size:clamp(22px,3vw,32px);color:#ffe9a8;text-shadow:0 3px 0 rgba(0,0,0,.5)}
+.logo span{font-size:clamp(58px,10vw,104px);background:linear-gradient(#fff6c8,#f5c542 55%,#e08a1a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #6b3a06) drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.menu-world{font-family:var(--display);font-size:18px;color:#d8f0d0;background:rgba(6,16,14,.6);border:2px solid rgba(245,197,66,.4);border-radius:999px;padding:4px 16px}
+.menu .btn.play.menu-play{position:static;font-size:34px;padding:18px 56px;margin-top:8px}
+.menu-parents{font-size:18px;opacity:.95}
+.hud-btn.music{position:absolute;top:14px;right:14px;z-index:5;width:54px;justify-content:center;padding:0} .hud-btn.music.off{opacity:.6}
 
 </style>
 </head>
@@ -471,6 +487,10 @@ G.EN = (t) => ({ t, l: 'en' });
       if (!Array.isArray(segs)) segs = [segs];
       if (!opts.queue) A.stop();
       const my = token;
+      if (G.Music) G.Music.duck(true);
+      try { await A._sayInner(segs, my); } finally { if (my === token && G.Music) G.Music.duck(false); }
+    },
+    async _sayInner(segs, my) {
       for (const s of segs) {
         if (my !== token) return;
         if (!s) continue;
@@ -542,6 +562,65 @@ G.EN = (t) => ({ t, l: 'en' });
     });
   }
   G.Audio = A;
+})();
+
+/* Música de fundo suave, gerada no próprio dispositivo (sem ficheiros, funciona offline).
+   Caixinha de música + acordes suaves, em ciclo de 8 compassos. */
+'use strict';
+(function () {
+  const BPM = 80, BEAT = 60 / BPM;
+  // F – Dm – Bb – C (I–vi–IV–V), dois ciclos com melodia diferente
+  const CHORDS = [[53, 57, 60], [50, 53, 57], [46, 50, 53], [48, 52, 55], [53, 57, 60], [50, 53, 57], [46, 50, 53], [48, 52, 55]];
+  // melodia (notas MIDI, duração em tempos); 0 = pausa
+  const MEL = [
+    [[72, 1], [69, 1], [72, 1], [74, 1]], [[72, 2], [69, 2]], [[70, 1], [69, 1], [67, 1], [65, 1]], [[67, 3], [0, 1]],
+    [[69, 1], [72, 1], [77, 1], [76, 1]], [[74, 2], [72, 2]], [[70, 1], [74, 1], [72, 1], [70, 1]], [[72, 3], [0, 1]],
+  ];
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  let ctx = null, master = null, timer = null, nextBar = 0, bar = 0, playing = false;
+
+  function note(t, m, dur, type, vol, attack = 0.02) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = hz(m);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function scheduleBar(t, i) {
+    const ch = CHORDS[i % 8];
+    ch.forEach(m => note(t, m, BEAT * 4, 'triangle', 0.035, 0.4)); // acorde suave
+    note(t, ch[0] - 12, BEAT * 2, 'sine', 0.06, 0.05); note(t + BEAT * 2, ch[0] - 12, BEAT * 2, 'sine', 0.05, 0.05); // baixo
+    let tt = t;
+    for (const [m, d] of MEL[i % 8]) { if (m) { note(tt, m, BEAT * d + 0.6, 'sine', 0.07, 0.01); note(tt, m + 12, 0.5, 'sine', 0.015, 0.005); } tt += BEAT * d; } // caixinha
+  }
+  function pump() {
+    while (nextBar < ctx.currentTime + 1.2) { scheduleBar(nextBar, bar++); nextBar += BEAT * 4; }
+  }
+  const M = {
+    vol: 0.35,
+    get playing() { return playing; },
+    start() {
+      if (playing || M.vol <= 0) return;
+      try {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+        master = ctx.createGain(); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+        master.connect(lp); lp.connect(ctx.destination);
+        master.gain.setValueAtTime(0, ctx.currentTime); master.gain.linearRampToValueAtTime(0.5 * M.vol, ctx.currentTime + 2.5);
+        nextBar = ctx.currentTime + 0.1; bar = 0; playing = true;
+        pump(); timer = setInterval(pump, 300);
+      } catch (e) { playing = false; }
+    },
+    stop(fade = 0.8) {
+      if (!playing) return; playing = false; clearInterval(timer);
+      const g = master; const t = ctx.currentTime;
+      try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); } catch (e) { }
+      setTimeout(() => { try { g.disconnect(); } catch (e) { } }, fade * 1000 + 3000);
+    },
+    // baixa a música enquanto a voz fala, para não se sobreporem
+    duck(on) { if (!playing || !master) return; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime((on ? 0.12 : 0.5) * M.vol, t + 0.3); },
+  };
+  G.Music = M;
 })();
 
 /* Bancos de conteúdos (originais). Palavras pt-PT a validar com a terapeuta antes de uso terapêutico. */
@@ -1309,7 +1388,7 @@ G.EN = (t) => ({ t, l: 'en' });
     // Garante valores iniciais seguros para campos novos (catálogo ou app atualizados) sem apagar dados.
     ensureDefaults(p) {
       const C = Cat();
-      p.settings = Object.assign({ minigameInterval: 3, englishVariant: 'en-GB', readingMode: false, pauseMin: 12, pauseOn: true, limitOn: false, limitMin: 20, graceMin: 2, voiceVol: 1, sfxVol: 0.5, rate: 0.9, assessOn: true, minigamesOn: { snake: true, memory: true, eggs: true }, favGame: null, upAfter: 2 }, p.settings || {});
+      p.settings = Object.assign({ minigameInterval: 3, englishVariant: 'en-GB', readingMode: false, pauseMin: 12, pauseOn: true, limitOn: false, limitMin: 20, graceMin: 2, voiceVol: 1, sfxVol: 0.5, rate: 0.9, assessOn: true, minigamesOn: { snake: true, memory: true, eggs: true }, favGame: null, upAfter: 2, musicOn: true, musicVol: 0.35 }, p.settings || {});
       p.settings.minigamesOn = Object.assign({ snake: true, memory: true, eggs: true }, p.settings.minigamesOn);
       p.prio = p.prio || {}; p.subPrio = p.subPrio || {}; p.tiers = p.tiers || {}; p.assessed = p.assessed || {};
       for (const cid of C.compOrder) {
@@ -1969,6 +2048,9 @@ G.EN = (t) => ({ t, l: 'en' });
     gear: sv(`<circle ${ST} cx="24" cy="24" r="6"/><path ${ST} d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4 4M33 33l4 4M37 11l-4 4M15 33l-4 4"/>`),
     gift: sv(`<rect ${ST} x="8" y="18" width="32" height="22" rx="2"/><path ${ST} d="M6 18h36M24 18v22M24 18c-4-8-12-8-11-3 1 4 11 3 11 3zM24 18c4-8 12-8 11-3-1 4-11 3-11 3z"/>`),
     play: sv(`<path d="M16 10l22 14-22 14z" fill="currentColor"/>`),
+    music: sv(`<path ${ST} d="M18 34V12l20-5v22"/><circle cx="13" cy="34" r="5" fill="currentColor"/><circle cx="33" cy="29" r="5" fill="currentColor"/>`),
+    mute: sv(`<path ${ST} d="M18 34V12l20-5v22"/><circle cx="13" cy="34" r="5" fill="currentColor"/><circle cx="33" cy="29" r="5" fill="currentColor"/><path ${ST} d="M8 8l32 32" stroke="#ff6b5e"/>`),
+    lockpad: sv(`<rect ${ST} x="12" y="21" width="24" height="18" rx="3"/><path ${ST} d="M17 21v-5a7 7 0 0 1 14 0v5"/>`),
     map: sv(`<path ${ST} d="M6 12l12-4 12 4 12-4v28l-12 4-12-4-12 4zM18 8v28M30 12v28"/>`),
   };
   G.icon = (k) => G.ICONS[k] || G.ICONS.star;
@@ -2215,7 +2297,42 @@ G.EN = (t) => ({ t, l: 'en' });
         if (!E().canOpen(App.p, n)) { App.toast('Esse nível ainda está bloqueado 🔒'); return App.map(); }
         return App.openLevel(n);
       }
-      App.map();
+      App.menu();
+    },
+    // ---------- Menu inicial ----------
+    menu() {
+      App.stopPlay();
+      const p = App.p, th = App.theme();
+      const musicOn = p.settings.musicOn !== false;
+      const flies = U.range(1, 14).map(i => `<i style="left:${(i * 37) % 100}%;top:${20 + (i * 53) % 70}%;animation-delay:${(i * 0.7) % 5}s;animation-duration:${6 + (i % 5)}s"></i>`).join('');
+      App.root().innerHTML = `<div class="screen menu" style="${G.sceneCSS(p.theme)}">
+        <div class="menu-bg" id="mbg"></div><div class="flies">${flies}</div>
+        <button class="hud-btn music ${musicOn ? '' : 'off'}" id="mus" aria-label="Música">${G.icon(musicOn ? 'music' : 'mute')}</button>
+        <div class="menu-center">
+          <div class="menu-avatar">${p.avatar}</div>
+          <h1 class="logo"><small>A Aventura do</small><span>${U.esc(p.name)}</span></h1>
+          <div class="menu-world">${th.name}</div>
+          <button class="btn play big menu-play" id="mplay">${G.icon('play')}Jogar</button>
+          <button class="btn ghost menu-parents" id="mpar">${G.icon('lockpad')}Área dos pais</button>
+        </div><div class="subtitle"></div></div>`;
+      const bg = $('#mbg'); const drawBg = () => { bg.innerHTML = G.drawScene(p.theme, bg.clientWidth, bg.clientHeight, p.seed + 3); };
+      drawBg();
+      App._menuResize && window.removeEventListener('resize', App._menuResize);
+      App._menuResize = () => { if ($('#mbg')) drawBg(); }; window.addEventListener('resize', App._menuResize);
+      G.Music.vol = musicOn ? (p.settings.musicVol ?? 0.35) : 0;
+      // os navegadores só deixam tocar som depois de um toque: a música começa no primeiro toque
+      const startMusic = () => { if ($('.menu') && p.settings.musicOn !== false) G.Music.start(); };
+      startMusic();
+      App.root().addEventListener('pointerdown', startMusic, { once: true });
+      $('#mus').onclick = async e => {
+        e.stopPropagation(); p.settings.musicOn = !(p.settings.musicOn !== false);
+        if (p.settings.musicOn) { G.Music.vol = p.settings.musicVol ?? 0.35; G.Music.start(); } else G.Music.stop(0.3);
+        e.currentTarget.innerHTML = G.icon(p.settings.musicOn ? 'music' : 'mute'); e.currentTarget.classList.toggle('off', !p.settings.musicOn);
+        await App.save();
+      };
+      $('#mplay').onclick = () => { G.Music.stop(); App.map(); };
+      $('#mpar').onclick = async () => { if (await App.parentGate()) { G.Music.stop(); G.Parents.open(); } };
+      if (!App._greeted) { App._greeted = true; setTimeout(() => { if ($('.menu')) A.say([PT('Olá, ' + p.name + '! Vamos à aventura?')]); }, 700); }
     },
     pickProfile(profiles) {
       App.stopPlay();
@@ -2285,7 +2402,7 @@ G.EN = (t) => ({ t, l: 'en' });
           <span class="hud-pill gold">${G.icon('star')}<b>${p.rewards.stars}</b></span>
           ${toGo ? `<span class="hud-pill quest">${G.icon(nextSpecial && nodes.find(x => x.n === nextSpecial && x.lvl) ? nodes.find(x => x.n === nextSpecial).lvl.game : 'eggs')}Desafio especial em <b>${toGo}</b></span>` : ''}
           ${p.rewards.pending ? `<button class="hud-btn gift" id="gift">${G.icon('gift')}<b>${p.rewards.pending}</b></button>` : ''}
-          <button class="hud-btn gear" id="gear" aria-label="Pais (manter premido)">${G.icon('gear')}</button></header>
+          <button class="hud-btn gear" id="mhome" aria-label="Menu inicial">${G.icon('home')}</button></header>
         <div class="map" id="mapsc"><div class="track" id="track"></div></div>
         <button class="btn play big" id="playcur">${G.icon('play')}${cur.kind === 'special' ? 'Desafio especial' : 'Jogar'}</button>
         <div class="subtitle"></div></div>`;
@@ -2321,7 +2438,7 @@ G.EN = (t) => ({ t, l: 'en' });
       window.addEventListener('resize', App._mapResize);
       $('#playcur').onclick = () => App.openLevel(cur.n);
       if ($('#gift')) $('#gift').onclick = () => App.chooseReward();
-      G.Parents.bindGear($('#gear'));
+      $('#mhome').onclick = () => App.menu();
     },
 
     chooseReward() {
@@ -2351,7 +2468,7 @@ G.EN = (t) => ({ t, l: 'en' });
       App.play();
     },
     async startTraining(sid) { E().buildTraining(App.p, sid); await App.save(); App.play(); },
-    stopPlay() { if (App.mod) { try { App.mod.destroy(); } catch (e) { } App.mod = null; } A.stop(); App.playing = false; },
+    stopPlay() { if (G.Music && !document.querySelector('.menu')) G.Music.stop(0.4); if (App.mod) { try { App.mod.destroy(); } catch (e) { } App.mod = null; } A.stop(); App.playing = false; },
     async play() {
       App.stopPlay();
       const p = App.p, cur = p.current; if (!cur) return App.map();
@@ -2555,11 +2672,11 @@ G.EN = (t) => ({ t, l: 'en' });
       if (fromTraining) P.tab = 'competencias';
       P.render();
     },
-    close() { P.isOpen = false; App().save(); App().map(); },
+    close() { P.isOpen = false; App().save(); App().menu(); },
     render() {
       const p = App().p;
       const tabs = [['resumo', 'Resumo'], ['competencias', 'Competências'], ['sons', 'Sons-alvo'], ['definicoes', 'Definições'], ['historico', 'Histórico'], ['perfis', 'Perfis'], ['dados', 'Dados']];
-      App().root().innerHTML = `<div class="screen parents"><header class="pbar"><b>Área dos pais · ${U.esc(p.name)}</b><button class="btn go" id="pclose">Voltar ao jogo</button></header>
+      App().root().innerHTML = `<div class="screen parents"><header class="pbar"><b>Área dos pais · ${U.esc(p.name)}</b><button class="btn go" id="pclose">Voltar ao menu</button></header>
         <nav class="ptabs">${tabs.map(([k, l]) => `<button class="${k === P.tab ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</nav><main class="pbody" id="pbody"></main></div>`;
       $('#pclose').onclick = P.close;
       $$('.ptabs button').forEach(b => b.onclick = () => { P.tab = b.dataset.t; P.render(); });
@@ -2685,6 +2802,7 @@ G.EN = (t) => ({ t, l: 'en' });
         <fieldset><legend>Som</legend>
           <label>Volume da voz <input type="range" id="voiceVol" min="0" max="1" step="0.1" value="${s.voiceVol}"></label>
           <label>Volume dos efeitos <input type="range" id="sfxVol" min="0" max="1" step="0.1" value="${s.sfxVol}"></label>
+          <label><input type="checkbox" id="musicOn" ${s.musicOn !== false ? 'checked' : ''}> Música no menu inicial, volume <input type="range" id="musicVol" min="0.05" max="1" step="0.05" value="${s.musicVol ?? 0.35}"></label>
           <label>Velocidade da voz <input type="range" id="rate" min="0.6" max="1.1" step="0.05" value="${s.rate}"></label>
           ${P.voiceStatusHTML()}<div class="row"><button class="btn ghost sm" id="tpt">▶ pt-PT</button><button class="btn ghost sm" id="ten">▶ Inglês</button></div></fieldset>
         <button class="btn ghost" id="chpin">Mudar PIN</button></div>`;
@@ -2705,6 +2823,8 @@ G.EN = (t) => ({ t, l: 'en' });
       $('#limitMin').onchange = e => { s.limitMin = U.clamp(+e.target.value || 20, 5, 120); save(); };
       $('#graceMin').onchange = e => { s.graceMin = U.clamp(+e.target.value || 0, 0, 10); save(); };
       $('#extend').onclick = () => { G.Session.extend(10); save('Sessão prolongada 10 minutos.'); };
+      $('#musicOn').onchange = e => { s.musicOn = e.target.checked; save(); };
+      $('#musicVol').onchange = e => { s.musicVol = +e.target.value; save(); };
       ['voiceVol', 'sfxVol', 'rate'].forEach(k => $('#' + k).onchange = e => { s[k] = +e.target.value; save(); });
       $('#tpt').onclick = () => A.say([PT('Olá! Toca no número certo.')]);
       $('#ten').onclick = () => A.say([G.EN('Find the blue balloon')]);
@@ -2795,7 +2915,7 @@ G.EN = (t) => ({ t, l: 'en' });
 
 /* Arranque */
 'use strict';
-G.VERSION = '0.2.0';
+G.VERSION = '0.3.0';
 G.Audio.resolveRec = async (name) => (G.App.p ? G.Store.getMedia(G.App.p.id, name) : null);
 window.addEventListener('hashchange', () => { if (G.App.p && !G.Parents.isOpen) G.App.route(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.App.p) { G.Audio.stop(); G.App.save(); } });
