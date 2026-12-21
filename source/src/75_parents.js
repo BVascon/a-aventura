@@ -31,7 +31,7 @@
     close() { P.isOpen = false; App().save(); App().menu(); },
     render() {
       const p = App().p;
-      const tabs = [['resumo', 'Resumo'], ['competencias', 'Competências'], ['sons', 'Sons-alvo'], ['definicoes', 'Definições'], ['historico', 'Histórico'], ['perfis', 'Perfis'], ['dados', 'Dados']];
+      const tabs = [['resumo', 'Resumo'], ['competencias', 'Competências'], ['definicoes', 'Definições'], ['historico', 'Histórico'], ['perfis', 'Perfis'], ['dados', 'Dados']];
       App().root().innerHTML = `<div class="screen parents"><header class="pbar"><b>Área dos pais · ${U.esc(p.name)}</b><button class="btn go" id="pclose">Voltar ao menu</button></header>
         <nav class="ptabs">${tabs.map(([k, l]) => `<button class="${k === P.tab ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</nav><main class="pbody" id="pbody"></main></div>`;
       $('#pclose').onclick = P.close;

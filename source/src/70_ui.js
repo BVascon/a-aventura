@@ -169,7 +169,6 @@
       }
       r.innerHTML = `<div class="screen setup"><div class="card"><h2>Vozes</h2>${G.Parents.voiceStatusHTML()}
         <div class="row"><button class="btn ghost" id="tpt">▶ Testar pt-PT</button><button class="btn ghost" id="ten">▶ Testar inglês</button></div>
-        <p class="muted small">Os sons isolados (LH, J, X) devem ser gravados por um adulto ou pela terapeuta na área dos pais → Sons-alvo.</p>
         <button class="btn go big" id="go">Começar a aventura!</button></div></div>`;
       setTimeout(() => { const s = $('.voicestatus'); if (s) s.outerHTML = G.Parents.voiceStatusHTML(); }, 800);
       $('#tpt').onclick = () => A.say([PT('Olá! Vamos aprender a brincar.')]);

@@ -106,13 +106,16 @@
         .map(([id, it]) => Object.assign({ id }, it)).sort((a, b) => a.due - b.due);
     },
     ctxFor(p, extra) {
-      return Object.assign({ age: p.age, variant: p.settings.englishVariant, activeSounds: ['lh', 'j', 'x'].filter(k => Engine.subActive(p, 'fon.som_' + k)) }, extra || {});
+      return Object.assign({ age: p.age, variant: p.settings.englishVariant, activeSounds: [] }, extra || {});
     },
     // Gera as tarefas do nível (determinístico pela semente) e guarda no estado em curso.
     buildLevel(p, lvl, mode) {
       const C = Cat();
       const r = U.rng(lvl.seed);
       let tasks = [];
+      if (lvl.kind !== 'special' && !C.comps[lvl.comp]) { // competência retirada do catálogo: substitui por outra ativa
+        lvl.replacedFrom = lvl.comp; delete lvl.sub; Object.assign(lvl, Engine.pickLearning(p, r));
+      }
       if (lvl.kind === 'special') {
         tasks = [{ module: 'game', game: lvl.game, seed: lvl.seed, tier: Math.min(3, 1 + Math.floor(p.levels.filter(l => l.kind === 'special' && l.done).length / 3)) }];
       } else if (lvl.kind === 'assess') {
@@ -145,7 +148,8 @@
       if (!lvl || !lvl.done) throw new Error('Nível bloqueado ou inexistente');
       const copy = Object.assign({}, lvl, { seed: U.seed() });
       if (copy.kind === 'assess') { copy.kind = 'learn'; const subs = Engine.activeSubs(p, copy.comp); copy.sub = subs[0]; copy.tier = subs[0] ? Engine.tierOf(p, subs[0]) : 1; }
-      if (copy.kind === 'learn' && !Cat().subs[copy.sub]) copy.sub = Engine.activeSubs(p, copy.comp)[0];
+      if (!Cat().comps[copy.comp]) { Object.assign(copy, Engine.pickLearning(p, U.rng(copy.seed))); if (copy.kind === 'assess') { copy.kind = 'learn'; copy.sub = Engine.activeSubs(p, copy.comp)[0]; copy.tier = Engine.tierOf(p, copy.sub); } }
+      if (copy.kind === 'learn' && !Cat().subs[copy.sub]) { copy.sub = Engine.activeSubs(p, copy.comp)[0]; copy.tier = Engine.tierOf(p, copy.sub); }
       return Engine.buildLevel(p, copy, 'replay');
     },
     canOpen(p, n) { const cur = Engine.currentLevel(p); const lvl = p.levels.find(l => l.n === n); return !!lvl && (lvl.done || (cur && cur.n === n)); },

@@ -73,19 +73,30 @@
 
   // ---------- Ligar pares ----------
   Mod.match = function (task, root, api) {
-    root.innerHTML = `<div class="match"><div class="col L">${task.left.map(o => `<button class="opt sm" data-id="${o.id}">${o.html}${spk}</button>`).join('')}</div>
-      <div class="col R">${task.right.map(o => `<button class="opt sm" data-id="${o.id}">${o.html}${spk}</button>`).join('')}</div></div>`;
+    const cell = o => `<button class="opt sm" data-id="${o.id}">${o.html}${o.say ? spk : ''}</button>`;
+    root.innerHTML = `<div class="match ${task.lines ? 'lined' : ''}"><svg class="mlines"></svg><div class="col L">${task.left.map(cell).join('')}</div>
+      <div class="col R">${task.right.map(cell).join('')}</div></div>`;
+    const svg = U.$('.mlines', root), box = U.$('.match', root);
+    const colors = ['#e53935', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00897b'];
+    const drawLine = (a, b, k) => {
+      if (!task.lines) return;
+      const B = box.getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      const x1 = ra.right - B.left, y1 = ra.top + ra.height / 2 - B.top, x2 = rb.left - B.left, y2 = rb.top + rb.height / 2 - B.top;
+      svg.setAttribute('viewBox', `0 0 ${B.width} ${B.height}`);
+      svg.insertAdjacentHTML('beforeend', `<path d="M${x1} ${y1} C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}" stroke="${colors[k % colors.length]}" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="8" fill="${colors[k % colors.length]}"/><circle cx="${x2}" cy="${y2}" r="8" fill="${colors[k % colors.length]}"/>`);
+    };
     let sel = null; let done = 0;
     const all = (side) => U.$$(`.col.${side} .opt`, root);
     ['L', 'R'].forEach(side => all(side).forEach(b => {
       const o = (side === 'L' ? task.left : task.right).find(x => x.id === b.dataset.id);
-      bindSay(U.$('.spk', b), o.say);
+      if (o.say) bindSay(U.$('.spk', b), o.say);
       b.addEventListener('click', () => {
         if (b.classList.contains('right')) return;
         G.Audio.sfx('tap');
         if (!sel || sel.side === side) { if (sel) sel.el.classList.remove('sel'); sel = { side, el: b }; b.classList.add('sel'); return; }
         if (sel.el.dataset.id === b.dataset.id) {
-          sel.el.classList.remove('sel'); sel.el.classList.add('right'); b.classList.add('right'); sel = null; done++;
+          sel.el.classList.remove('sel'); sel.el.classList.add('right'); b.classList.add('right');
+          const lft = side === 'L' ? b : sel.el, rgt = side === 'L' ? sel.el : b; drawLine(lft, rgt, done); sel = null; done++;
           if (done === task.left.length) api.ok(); else api.step();
         } else { b.classList.add('wrong'); const s = sel.el; setTimeout(() => { b.classList.remove('wrong'); s.classList.remove('sel'); }, 500); sel = null; api.bad(); }
       });
@@ -121,7 +132,7 @@
         if (!remaining()) api.ok(); else api.step();
       } else {
         cell.classList.add('wrong'); setTimeout(() => cell.classList.remove('wrong'), 600);
-        const conflict = grid[r].includes(v) ? 'Essa figura já está nesta linha.' : grid.some(row => row[c] === v) ? 'Essa figura já está nesta coluna.' : 'Essa ainda não é a figura certa. Olha para o quadrado.';
+        const conflict = grid[r].includes(v) ? 'Esse número já está nesta linha.' : grid.some(row => row[c] === v) ? 'Esse número já está nesta coluna.' : 'Ainda não é esse número. Olha para o quadrado.';
         api.bad(conflict);
       }
     }
@@ -139,7 +150,7 @@
       hint(level) {
         const cell = firstEmpty(); if (!cell) return;
         const v = task.sol[+cell.dataset.r][+cell.dataset.c];
-        if (level === 1) { U.$$('.cell.sel', root).forEach(x => x.classList.remove('sel')); selCell = cell; cell.classList.add('sel', 'pulse'); const p = U.$(`.pal[data-v="${v}"]`, root); p.classList.add('pulse'); setTimeout(() => { cell.classList.remove('pulse'); p.classList.remove('pulse'); }, 3000); return api.say([G.PT('Experimenta neste espaço. Que figura falta nesta linha?')]); }
+        if (level === 1) { U.$$('.cell.sel', root).forEach(x => x.classList.remove('sel')); selCell = cell; cell.classList.add('sel', 'pulse'); const p = U.$(`.pal[data-v="${v}"]`, root); p.classList.add('pulse'); setTimeout(() => { cell.classList.remove('pulse'); p.classList.remove('pulse'); }, 3000); return api.say([G.PT('Experimenta neste espaço. Que número falta nesta linha?')]); }
         selCell = cell; place(cell, v);
       },
       destroy() { },
@@ -341,6 +352,198 @@
     draw();
     const iv = setInterval(tick, task.tier >= 3 ? 280 : 380);
     return { destroy() { alive = false; clearInterval(iv); window.removeEventListener('keydown', key); } };
+  };
+
+  // ---------- Escrever a conta (caixas + teclado de números) ----------
+  Mod.formula = function (task, root, api) {
+    const sign = task.op === '+' ? '+' : '−';
+    root.innerHTML = `<div class="stage">${task.stage}</div>
+      <div class="eq sym boxes"><span class="box on" data-i="0"></span><b>${sign}</b><span class="box" data-i="1"></span><b>=</b><span class="box" data-i="2"></span></div>
+      <div class="keypad">${U.range(0, task.keypad).map(v => `<button class="opt key" data-v="${v}">${v}</button>`).join('')}</div>`;
+    let i = 0; const boxes = U.$$('.box', root);
+    U.$$('.key', root).forEach(k => k.addEventListener('click', () => {
+      if (i > 2) return;
+      const v = +k.dataset.v;
+      if (v === task.vals[i]) {
+        boxes[i].textContent = v; boxes[i].classList.remove('on'); boxes[i].classList.add('fill'); G.Audio.sfx('tap'); api.say([G.PT(G.NUM_PT[v] || String(v))]);
+        i++; if (i > 2) api.ok(); else { boxes[i].classList.add('on'); api.step(); }
+      } else {
+        k.classList.add('wrong'); setTimeout(() => k.classList.remove('wrong'), 500);
+        api.bad(i === 0 ? 'Conta os desenhos do primeiro grupo.' : i === 1 ? (task.op === '+' ? 'Quantos juntámos?' : 'Quantos foram riscados?') : 'Quantos há no fim?');
+      }
+    }));
+    return {
+      hint(level) {
+        if (i > 2) return; const v = task.vals[i]; const k = U.$(`.key[data-v="${v}"]`, root);
+        if (level === 1) { k.classList.add('pulse'); setTimeout(() => k.classList.remove('pulse'), 2500); return; }
+        k.click();
+      },
+      destroy() { },
+    };
+  };
+
+  // ---------- Pinta N ----------
+  Mod.paint = function (task, root, api) {
+    root.innerHTML = `<div class="stage"><span class="num big">${task.n}</span></div>
+      <div class="paint">${U.range(1, task.total).map(i => `<button class="pt" data-i="${i}">${task.e}</button>`).join('')}</div>
+      <div class="row center"><button class="btn go big" data-a="done">✅ Pronto</button></div>`;
+    U.$$('.pt', root).forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); G.Audio.sfx('tap'); }));
+    const count = () => U.$$('.pt.on', root).length;
+    U.$('[data-a=done]', root).onclick = () => {
+      const c = count();
+      if (c === task.n) api.ok();
+      else api.bad(c < task.n ? 'Pintaste ' + (G.NUM_PT[c] || c) + '. Ainda faltam!' : 'Pintaste ' + (G.NUM_PT[c] || c) + '. São demasiados!');
+    };
+    return {
+      hint(level) {
+        const c = count();
+        if (level === 1) return api.say([G.PT('Conta os pintados: ' + U.range(1, c).map(k => G.NUM_PT[k]).join(', ') + (c ? '. ' : '') + 'Precisas de ' + G.NUM_PT[task.n] + '.')]);
+        U.$$('.pt', root).forEach((b, k) => b.classList.toggle('on', k < task.n));
+      },
+      destroy() { },
+    };
+  };
+
+  // ---------- Escolher vários (ex.: balões com as letras da palavra) ----------
+  Mod.pick = function (task, root, api) {
+    root.innerHTML = `<div class="stage ${task.stageSay ? 'tappable' : ''}">${task.stage || ''}</div>
+      <div class="picks">${task.choices.map(o => `<button class="pk" data-id="${o.id}">${o.html}</button>`).join('')}</div>`;
+    if (task.stageSay) U.$('.stage', root).onclick = () => api.say(task.stageSay);
+    const need = task.choices.filter(o => o.ok).length; let got = 0;
+    U.$$('.pk', root).forEach(b => b.addEventListener('click', () => {
+      const o = task.choices.find(x => x.id === b.dataset.id); if (b.classList.contains('got')) return;
+      if (o.say) api.say(o.say);
+      if (o.ok) { b.classList.add('got'); got++; G.Audio.sfx('tap'); if (got === need) api.ok(); else api.step(); }
+      else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 500); api.bad('Essa letra não está na palavra.'); }
+    }));
+    const nextOk = () => U.$$('.pk', root).find(b => !b.classList.contains('got') && task.choices.find(x => x.id === b.dataset.id).ok);
+    return { hint(level) { const b = nextOk(); if (!b) return; if (level === 1) { b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 2500); } else b.click(); }, destroy() { } };
+  };
+
+  // ---------- Sopa de letras ----------
+  Mod.wordsearch = function (task, root, api) {
+    const n = task.n;
+    root.innerHTML = `<div class="wslist">${task.words.map((w, i) => `<span class="wsw" data-w="${i}">${G.Cat.html.emo(w.e)}<b>${w.id.toUpperCase()}</b></span>`).join('')}</div>
+      <div class="ws" style="grid-template-columns:repeat(${n},1fr)">${task.grid.map((row, r) => row.map((L, c) => `<button class="wc" data-r="${r}" data-c="${c}">${L}</button>`).join('')).join('')}</div>`;
+    const cellEl = (r, c) => U.$(`.wc[data-r="${r}"][data-c="${c}"]`, root);
+    const found = new Set(); let first = null;
+    const colors = ['#ffd54f', '#81d4fa', '#a5d6a7', '#f48fb1'];
+    function tryPair(a, b) {
+      const i = task.words.findIndex((w, k) => !found.has(k) && ((w.cells[0][0] === a[0] && w.cells[0][1] === a[1] && w.cells[w.cells.length - 1][0] === b[0] && w.cells[w.cells.length - 1][1] === b[1]) || (w.cells[0][0] === b[0] && w.cells[0][1] === b[1] && w.cells[w.cells.length - 1][0] === a[0] && w.cells[w.cells.length - 1][1] === a[1])));
+      if (i < 0) return false;
+      found.add(i); const w = task.words[i];
+      w.cells.forEach(([r, c]) => { const e = cellEl(r, c); e.classList.add('found'); e.style.background = colors[i % 4]; });
+      U.$(`.wsw[data-w="${i}"]`, root).classList.add('done');
+      api.say([G.PT(w.id)]);
+      if (found.size === task.words.length) api.ok(); else api.step();
+      return true;
+    }
+    let downCell = null;
+    const pos = e => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.classList.contains('wc') ? [+t.dataset.r, +t.dataset.c] : null; };
+    const grid = U.$('.ws', root);
+    grid.addEventListener('pointerdown', e => { downCell = pos(e); if (downCell) { e.preventDefault(); cellEl(...downCell).classList.add('sel'); } });
+    grid.addEventListener('pointerup', e => {
+      const up = pos(e); if (!downCell || !up) { downCell = null; return; }
+      if (up[0] !== downCell[0] || up[1] !== downCell[1]) { // arrastou da primeira à última
+        U.$$('.wc.sel', root).forEach(x => x.classList.remove('sel'));
+        if (!tryPair(downCell, up)) { api.bad('Essa não é uma palavra da lista. Tenta outra vez!'); }
+        first = null; downCell = null; return;
+      }
+      // toque: primeira letra, depois última
+      if (!first) { first = up; G.Audio.sfx('tap'); }
+      else {
+        const a = first; first = null; U.$$('.wc.sel', root).forEach(x => x.classList.remove('sel'));
+        if (a[0] === up[0] && a[1] === up[1]) { downCell = null; return; }
+        if (!tryPair(a, up)) api.bad('Essa não é uma palavra da lista. Tenta outra vez!');
+      }
+      downCell = null;
+    });
+    return {
+      hint(level) {
+        const i = task.words.findIndex((w, k) => !found.has(k)); if (i < 0) return; const w = task.words[i];
+        const a = cellEl(...w.cells[0]), b = cellEl(...w.cells[w.cells.length - 1]);
+        if (level === 1) { a.classList.add('pulse'); setTimeout(() => a.classList.remove('pulse'), 2500); return api.say([G.PT('A palavra ' + w.id + ' começa aqui.')]); }
+        tryPair(w.cells[0], w.cells[w.cells.length - 1]);
+      },
+      destroy() { },
+    };
+  };
+
+  // ---------- Labirinto (arrastar o dedo) ----------
+  Mod.maze = function (task, root, api) {
+    const n = task.n, S = 60, W = n * S;
+    let lines = '';
+    task.walls.forEach((w, i) => {
+      const x = (i % n) * S, y = Math.floor(i / n) * S;
+      if (w[0]) lines += `M${x} ${y}h${S}`; if (w[1]) lines += `M${x + S} ${y}v${S}`; if (w[2]) lines += `M${x} ${y + S}h${S}`; if (w[3]) lines += `M${x} ${y}v${S}`;
+    });
+    root.innerHTML = `<div class="maze"><svg viewBox="-6 -6 ${W + 12} ${W + 12}"><rect x="0" y="0" width="${W}" height="${W}" fill="#fff8ea"/><path class="trailp" d="" stroke="#ff9800" stroke-width="${S * 0.34}" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>
+      <text x="${(n - 0.5) * S}" y="${(n - 0.5) * S + 4}" font-size="${S * 0.62}" text-anchor="middle" dominant-baseline="middle">${task.prize}</text>
+      <path d="${lines}" stroke="#4e3418" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <text class="whoe" x="${S / 2}" y="${S / 2 + 4}" font-size="${S * 0.62}" text-anchor="middle" dominant-baseline="middle">${task.who}</text></svg></div>`;
+    const svg = U.$('svg', root), trailp = U.$('.trailp', root), whoE = U.$('.whoe', root);
+    const path = [task.start]; let done = false;
+    const center = i => [(i % n) * S + S / 2, Math.floor(i / n) * S + S / 2];
+    const redraw = () => { trailp.setAttribute('d', path.map((c, k) => (k ? 'L' : 'M') + center(c).join(' ')).join('')); const [x, y] = center(path[path.length - 1]); whoE.setAttribute('x', x); whoE.setAttribute('y', y + 4); };
+    const open = (a, b) => { const ar = Math.floor(a / n), ac = a % n, br = Math.floor(b / n), bc = b % n; if (ar === br && bc === ac + 1) return !task.walls[a][1]; if (ar === br && bc === ac - 1) return !task.walls[a][3]; if (ac === bc && br === ar + 1) return !task.walls[a][2]; if (ac === bc && br === ar - 1) return !task.walls[a][0]; return false; };
+    const cellAt = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); const c = Math.floor(p.x / S), r = Math.floor(p.y / S); return c >= 0 && c < n && r >= 0 && r < n ? r * n + c : -1; };
+    let drawing = false, bumps = 0;
+    function visit(c) {
+      if (done || c < 0) return; const last = path[path.length - 1]; if (c === last) return;
+      if (path.length > 1 && c === path[path.length - 2]) { path.pop(); redraw(); return; }
+      if (open(last, c) && !path.includes(c)) { path.push(c); redraw(); if (c === task.goal) { done = true; api.ok(); } }
+      else if (!open(last, c) && Math.abs(c - last) <= n) { bumps++; if (bumps % 6 === 0) api.say([G.PT('Há uma parede! Procura outro caminho.')]); }
+    }
+    svg.addEventListener('pointerdown', e => { e.preventDefault(); svg.setPointerCapture(e.pointerId); drawing = true; const c = cellAt(e); if (path.includes(c)) { while (path[path.length - 1] !== c) path.pop(); redraw(); } else visit(c); });
+    svg.addEventListener('pointermove', e => { if (drawing) visit(cellAt(e)); });
+    svg.addEventListener('pointerup', () => { drawing = false; });
+    function solve() { // BFS desde a posição atual
+      const from = path[path.length - 1]; const prev = { [from]: -1 }; const q = [from];
+      while (q.length) { const a = q.shift(); if (a === task.goal) break; for (const b of [a - n, a + n, a - 1, a + 1]) if (b >= 0 && b < n * n && prev[b] === undefined && open(a, b)) { prev[b] = a; q.push(b); } }
+      const out = []; for (let c = task.goal; c !== from && c !== undefined; c = prev[c]) out.unshift(c); return out;
+    }
+    return {
+      hint(level) {
+        // se o caminho atual não leva ao fim, volta atrás até um ponto que leve
+        let sol = solve(); while (!sol.length && path.length > 1) { path.pop(); sol = solve(); } redraw();
+        const steps = level === 1 ? sol.slice(0, 2) : sol.slice(0, Math.ceil(sol.length / 2));
+        steps.forEach(c => { path.push(c); }); redraw(); if (path[path.length - 1] === task.goal) { done = true; api.ok(); }
+      },
+      destroy() { },
+    };
+  };
+
+  // ---------- Mangueiras emaranhadas ----------
+  Mod.tangle = function (task, root, api) {
+    const k = task.ys.length; const cols = ['#e53935', '#1e88e5', '#43a047', '#fb8c00'];
+    const ends = task.ys.map((y, j) => `<rect x="528" y="${y - 9}" width="20" height="18" rx="4" fill="#546e7a"/>` + (j === task.target ? `<text x="566" y="${y + 40}" font-size="50" text-anchor="middle" dominant-baseline="middle">🪴</text><text x="560" y="${y + 6}" font-size="20" text-anchor="middle">💧</text>` : '')).join('');
+    const faucet = '<svg viewBox="0 0 48 48" width="52" height="52"><rect x="2" y="17" width="12" height="16" rx="2" fill="#78909c"/><path d="M14 19h18a9 9 0 0 1 9 9v7h-9v-4a3 3 0 0 0-3-3H14z" fill="#b0bec5" stroke="#455a64" stroke-width="2"/><rect x="21" y="7" width="5" height="13" fill="#455a64"/><rect x="13" y="3" width="21" height="6" rx="3" fill="#e53935"/></svg>';
+    root.innerHTML = `<div class="tangle"><svg viewBox="0 0 ${task.W} ${task.H}">
+      ${task.paths.map((d, i) => `<path class="hose" data-i="${i}" d="${d}" stroke="${task.colored ? cols[i] : '#5c6bc0'}" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${d}" stroke="rgba(255,255,255,.45)" stroke-width="4" fill="none"/>`).join('')}
+      ${ends}</svg>
+      <div class="taps">${task.ys.map((y, i) => `<button class="tap" data-i="${i}" style="top:${(y / task.H) * 100}%">${faucet}</button>`).join('')}</div></div>`;
+    U.$$('.tap', root).forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.i;
+      if (i === task.answer) { b.classList.add('right'); const h = U.$(`.hose[data-i="${i}"]`, root); h.setAttribute('stroke', '#00c853'); h.setAttribute('stroke-width', '22'); api.ok(); }
+      else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 500); const h = U.$(`.hose[data-i="${i}"]`, root); h.style.opacity = .25; api.bad('Essa mangueira vai para outro sítio. Segue outra!'); }
+    }));
+    return {
+      hint(level) { const h = U.$(`.hose[data-i="${task.answer}"]`, root); if (level === 1) { h.classList.add('glow'); setTimeout(() => h.classList.remove('glow'), 3000); } else { h.setAttribute('stroke', '#ffca28'); U.$(`.tap[data-i="${task.answer}"]`, root).classList.add('pulse'); } },
+      destroy() { },
+    };
+  };
+
+  // ---------- Ordenar acontecimentos ----------
+  Mod.order = function (task, root, api) {
+    root.innerHTML = `<div class="ordercards">${task.cards.map(c => `<button class="opt oc" data-o="${c.order}">${G.Cat.html.emo(c.e, 'big')}<small>${c.label}</small><span class="badge"></span></button>`).join('')}</div>`;
+    let next = 0;
+    U.$$('.oc', root).forEach(b => b.addEventListener('click', () => {
+      if (b.classList.contains('right')) return;
+      const c = task.cards.find(x => x.order === +b.dataset.o);
+      if (+b.dataset.o === next) { next++; b.classList.add('right'); U.$('.badge', b).textContent = next; api.say([G.PT(c.label)]); if (next === task.cards.length) api.ok(); else api.step(); }
+      else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 500); api.bad(next === 0 ? 'O que acontece primeiro de tudo?' : 'O que acontece a seguir?'); }
+    }));
+    return { hint(level) { const b = U.$(`.oc[data-o="${next}"]`, root); if (!b) return; if (level === 1) { b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 2500); } else b.click(); }, destroy() { } };
   };
 
   G.Mod = Mod;

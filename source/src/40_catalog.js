@@ -235,8 +235,8 @@
     rec(0); return count;
   }
   G.sudokuSolveCount = solveCount;
-  const SUDOKU_SYMS6 = [['🦕', '🦖', '🥚', '🌴', '🌋', '🦴'], ['🔴', '🔵', '🟡', '🟢', '🟣', '🟠'], ['🐶', '🐱', '🐰', '🐻', '🐸', '🐵']];
-  const SUDOKU_SYMS = [['🦕', '🦖', '🥚', '🌴'], ['🐶', '🐱', '🐰', '🐻'], ['🍎', '🍌', '🍇', '🍓'], ['🔴', '🔵', '🟡', '🟢']];
+  const SUDOKU_SYMS6 = [['1', '2', '3', '4', '5', '6']];
+  const SUDOKU_SYMS = [['1', '2', '3', '4']];
   const sud = {
     grelha: {
       name: 'Grelhas', maxTier: 7, tasks: 1,
@@ -267,12 +267,12 @@
           if (solveCount(grid, n, box) === 1) removed++; else grid[rr][cc] = keep;
         }
         const symbols = (n === 6 ? U.pick(r, SUDOKU_SYMS6) : U.pick(r, SUDOKU_SYMS)).slice(0, n);
-        return { module: 'sudoku', n, box, symbols, grid, sol, say: [PT(n === 6 ? 'Sudoku grande! Cada figura aparece uma vez em cada linha, em cada coluna e em cada retângulo.' : n === 3 ? 'Completa a grelha. Em cada linha e em cada coluna, cada figura aparece só uma vez.' : 'Completa a grelha. Cada figura aparece uma vez em cada linha, em cada coluna e em cada quadrado.')], text: 'Completa a grelha', items: ['sud.grelha:' + n + 'x' + n] };
+        return { module: 'sudoku', n, box, symbols, grid, sol, say: [PT(n === 6 ? 'Sudoku grande! Cada número aparece uma vez em cada linha, em cada coluna e em cada retângulo.' : n === 3 ? 'Completa a grelha com os números um, dois e três. Em cada linha e em cada coluna, cada número aparece só uma vez.' : 'Completa a grelha. Cada número aparece uma vez em cada linha, em cada coluna e em cada quadrado.')], text: 'Completa a grelha', items: ['sud.grelha:' + n + 'x' + n] };
       },
       intro: t => ({
         title: t <= 2 ? 'O que é um sudoku?' : t >= 6 ? 'Sudoku grande' : 'Sudoku com quadrados',
-        say: [PT(t <= 2 ? 'No sudoku, cada figura aparece só uma vez em cada linha, deitada, e em cada coluna, em pé. Se já lá está um dinossauro, não podemos pôr outro igual! Toca num espaço vazio e depois na figura.' : 'Agora a grelha é maior e tem quatro quadrados. Cada figura aparece uma vez em cada linha, em cada coluna, e também em cada quadrado.')],
-        cards: [{ html: '<div class="mini-sud"><span>🦕</span><span>🦖</span><span>🥚</span><span>🦖</span><span>🥚</span><span>🦕</span><span>🥚</span><span>🦕</span><span class="pulse">🦖</span></div>', say: [PT('Nesta linha já há dinossauro verde e ovo. Falta o dinossauro vermelho!')] }],
+        say: [PT(t <= 2 ? 'No sudoku, cada número aparece só uma vez em cada linha, deitada, e em cada coluna, em pé. Se já lá está um dois, não podemos pôr outro dois! Toca num espaço vazio e depois no número.' : 'Agora a grelha é maior e tem quadrados. Cada número aparece uma vez em cada linha, em cada coluna, e também em cada quadrado.')],
+        cards: [{ html: '<div class="mini-sud"><span>1</span><span>2</span><span>3</span><span>2</span><span>3</span><span>1</span><span>3</span><span>1</span><span class="pulse">2</span></div>', say: [PT('Nesta linha já há o três e o um. Falta o dois!')] }],
       }),
       family: 'Jogar ao "não pode repetir": pôr 3 brinquedos diferentes em cada fila de uma grelha no chão.',
     },
@@ -634,7 +634,6 @@
   // ---------- REGISTO ----------
   const COMPS = [
     ['mat', 'Matemática', '🔢', '#ff8f00', mat],
-    ['fon', 'Sons e palavras', '👂', '#8e24aa', fon],
     ['ing', 'Inglês', '🇬🇧', '#1e88e5', ing],
     ['vis', 'Olhos de detetive', '🔍', '#00897b', vis],
     ['log', 'Lógica', '🧩', '#e53935', log],
