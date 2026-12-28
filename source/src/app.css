@@ -251,3 +251,5 @@ details.comp{background:#fff;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,
 .cena.mini{width:160px;height:120px} .cena.mini .cbg{font-size:110px} .cena.mini .ci{font-size:28px}
 .sets{display:flex;gap:6px;border:3px solid #c9a161;border-radius:40px;padding:6px 10px;background:#fff} .sets>span{border:2px dashed #d9b77a;border-radius:30px;padding:4px 8px;display:flex;align-items:center}
 .shape{display:block}
+
+.novoice{position:absolute;left:12px;right:12px;bottom:14px;z-index:6;background:rgba(6,16,14,.85);border:2px solid #ff8a65;color:#fff;border-radius:16px;padding:10px 14px;font-size:15px;text-align:center}

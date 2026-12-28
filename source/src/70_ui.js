@@ -127,6 +127,11 @@
       $('#mplay').onclick = () => { G.Music.stop(); App.map(); };
       $('#mpar').onclick = async () => { if (await App.parentGate()) { G.Music.stop(); G.Parents.open(); } };
       if (!App._greeted) { App._greeted = true; setTimeout(() => { if ($('.menu')) A.say([PT('Olá, ' + p.name + '! Vamos à aventura?')]); }, 700); }
+      if (!window.speechSynthesis) {
+        const n = document.createElement('div'); n.className = 'novoice';
+        n.innerHTML = 'Esta janela não tem voz (acontece dentro de algumas apps). Para ouvir o jogo, abre no <b>Chrome</b>: <b>bvascon.github.io/a-aventura</b>';
+        $('.menu').appendChild(n);
+      }
     },
     pickProfile(profiles) {
       App.stopPlay();

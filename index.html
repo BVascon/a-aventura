@@ -268,6 +268,8 @@ details.comp{background:#fff;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,
 .sets{display:flex;gap:6px;border:3px solid #c9a161;border-radius:40px;padding:6px 10px;background:#fff} .sets>span{border:2px dashed #d9b77a;border-radius:30px;padding:4px 8px;display:flex;align-items:center}
 .shape{display:block}
 
+.novoice{position:absolute;left:12px;right:12px;bottom:14px;z-index:6;background:rgba(6,16,14,.85);border:2px solid #ff8a65;color:#fff;border-radius:16px;padding:10px 14px;font-size:15px;text-align:center}
+
 </style>
 </head>
 <body>
@@ -580,7 +582,7 @@ G.EN = (t) => ({ t, l: 'en' });
   };
 
   async function speakOne(seg, my) {
-    if (!synth) return;
+    if (!synth) { if (A.onSubtitle) A.onSubtitle(seg.t); await G.U.sleep(400 + seg.t.length * 45); return; } // sem voz neste navegador: só legenda
     await voicesReady();
     // No Android, falar logo a seguir a cancelar perde a frase: espera um instante.
     const since = Date.now() - lastCancel; if (since < 180) await G.U.sleep(180 - since);
@@ -3063,6 +3065,11 @@ G.EN = (t) => ({ t, l: 'en' });
       $('#mplay').onclick = () => { G.Music.stop(); App.map(); };
       $('#mpar').onclick = async () => { if (await App.parentGate()) { G.Music.stop(); G.Parents.open(); } };
       if (!App._greeted) { App._greeted = true; setTimeout(() => { if ($('.menu')) A.say([PT('Olá, ' + p.name + '! Vamos à aventura?')]); }, 700); }
+      if (!window.speechSynthesis) {
+        const n = document.createElement('div'); n.className = 'novoice';
+        n.innerHTML = 'Esta janela não tem voz (acontece dentro de algumas apps). Para ouvir o jogo, abre no <b>Chrome</b>: <b>bvascon.github.io/a-aventura</b>';
+        $('.menu').appendChild(n);
+      }
     },
     pickProfile(profiles) {
       App.stopPlay();
@@ -3644,7 +3651,7 @@ G.EN = (t) => ({ t, l: 'en' });
 
 /* Arranque */
 'use strict';
-G.VERSION = '0.5.0';
+G.VERSION = '0.5.1';
 G.Audio.resolveRec = async (name) => (G.App.p ? G.Store.getMedia(G.App.p.id, name) : null);
 window.addEventListener('hashchange', () => { if (G.App.p && !G.Parents.isOpen) G.App.route(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.App.p) { G.Audio.stop(); G.App.save(); } });

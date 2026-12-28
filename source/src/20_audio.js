@@ -108,7 +108,7 @@
   };
 
   async function speakOne(seg, my) {
-    if (!synth) return;
+    if (!synth) { if (A.onSubtitle) A.onSubtitle(seg.t); await G.U.sleep(400 + seg.t.length * 45); return; } // sem voz neste navegador: só legenda
     await voicesReady();
     // No Android, falar logo a seguir a cancelar perde a frase: espera um instante.
     const since = Date.now() - lastCancel; if (since < 180) await G.U.sleep(180 - since);
