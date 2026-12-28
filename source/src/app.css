@@ -253,3 +253,17 @@ details.comp{background:#fff;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,
 .shape{display:block}
 
 .novoice{position:absolute;left:12px;right:12px;bottom:14px;z-index:6;background:rgba(6,16,14,.85);border:2px solid #ff8a65;color:#fff;border-radius:16px;padding:10px 14px;font-size:15px;text-align:center}
+
+/* Encontrar objetos (cena cheia) */
+.hob{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(98vw,1000px)}
+.hob-view{max-width:100%;overflow:auto;border:5px solid #c9a161;border-radius:22px;box-shadow:0 7px 0 #6b4f26;background:#000;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+.hob-scene{position:relative;overflow:hidden} .hob-bg{position:absolute;inset:0;width:100%;height:100%}
+.hob-it{position:absolute;font-size:calc(var(--W) * var(--s));line-height:1;font-family:"Noto Color Emoji",sans-serif;pointer-events:none;user-select:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.hob-it.got{filter:drop-shadow(0 0 6px #fff176) drop-shadow(0 0 3px #00e676);animation:pop .35s}
+.hob-it.got::after{content:"";position:absolute;inset:-12%;border:4px solid #00e676;border-radius:50%}
+.hob-ring{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:5px dashed #ffeb3b;box-shadow:0 0 0 9999px rgba(0,0,0,.25);opacity:0;pointer-events:none;aspect-ratio:1}
+.hob-ring.show{animation:ringfade 3s ease forwards} @keyframes ringfade{10%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.hob-miss{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);border-radius:50%;border:4px solid #ff5252;animation:pop .3s;pointer-events:none}
+.hob-bar{display:flex;align-items:center;gap:10px;width:100%} .hob-count{margin-left:auto;font-family:var(--display);font-size:26px;color:#fff;background:rgba(6,16,14,.7);border:2px solid var(--gold);border-radius:999px;padding:2px 16px}
+.hob-tray{display:flex;gap:10px;overflow-x:auto;width:100%;padding:4px 2px 8px} .hob-card{flex:none;width:74px;height:74px;border-radius:16px;border:3px solid #d9b77a;background:linear-gradient(#fffdf6,#f1e3c6);font-size:44px;font-family:"Noto Color Emoji",sans-serif;box-shadow:0 4px 0 var(--edge);position:relative;padding:0}
+.hob-card.done{opacity:.45;background:#c8e6c9} .hob-card.done::after{content:"✓";position:absolute;right:-6px;top:-10px;font-size:26px;color:#2e9d4f;font-family:var(--display)}

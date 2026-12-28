@@ -152,7 +152,7 @@
     },
     // Chave da "solução" de uma tarefa: duas tarefas com a mesma chave pareceriam repetidas à criança
     taskKey(tk) {
-      if (!tk || ['sudoku', 'maze', 'cmaze', 'diff', 'findall', 'tangle', 'game', 'repeat'].includes(tk.module)) return null;
+      if (!tk || ['sudoku', 'maze', 'cmaze', 'diff', 'findall', 'hidden', 'tangle', 'game', 'repeat'].includes(tk.module)) return null;
       const txt = h => String(h || '').replace(/<[^>]+>/g, '').trim();
       if (tk.module === 'choice') { const o = tk.options.find(x => x.id === tk.answer) || {}; return tk.module + '|' + (tk.items || []).join() + '|' + txt(o.html) + '|' + (o.html && !txt(o.html) ? o.html.length : ''); }
       if (tk.module === 'match') return 'match|' + tk.left.map(o => o.id).sort().join();
