@@ -29,6 +29,7 @@
     music: sv(`<path ${ST} d="M18 34V12l20-5v22"/><circle cx="13" cy="34" r="5" fill="currentColor"/><circle cx="33" cy="29" r="5" fill="currentColor"/>`),
     mute: sv(`<path ${ST} d="M18 34V12l20-5v22"/><circle cx="13" cy="34" r="5" fill="currentColor"/><circle cx="33" cy="29" r="5" fill="currentColor"/><path ${ST} d="M8 8l32 32" stroke="#ff6b5e"/>`),
     lockpad: sv(`<rect ${ST} x="12" y="21" width="24" height="18" rx="3"/><path ${ST} d="M17 21v-5a7 7 0 0 1 14 0v5"/>`),
+    mundo: sv(`<circle ${ST} cx="24" cy="24" r="16"/><path ${ST} d="M8 24h32M24 8c-6 6-6 26 0 32M24 8c6 6 6 26 0 32" stroke-width="3"/>`),
     map: sv(`<path ${ST} d="M6 12l12-4 12 4 12-4v28l-12 4-12-4-12 4zM18 8v28M30 12v28"/>`),
   };
   G.icon = (k) => G.ICONS[k] || G.ICONS.star;

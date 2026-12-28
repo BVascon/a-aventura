@@ -546,5 +546,55 @@
     return { hint(level) { const b = U.$(`.oc[data-o="${next}"]`, root); if (!b) return; if (level === 1) { b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 2500); } else b.click(); }, destroy() { } };
   };
 
+  // ---------- Labirinto circular ----------
+  Mod.cmaze = function (task, root, api) {
+    const R = task.R, S = task.S, Rc = 46, w = 46, C = Rc + R * w + 8, th = 2 * Math.PI / S;
+    const id = (ri, s) => ri * S + ((s + S) % S);
+    const P = (rr, a) => [(C + rr * Math.cos(a)).toFixed(1), (C + rr * Math.sin(a)).toFixed(1)];
+    const arc = (rr, s) => { const [x0, y0] = P(rr, s * th), [x1, y1] = P(rr, (s + 1) * th); return `M${x0} ${y0}A${rr} ${rr} 0 0 1 ${x1} ${y1}`; };
+    let d = '';
+    for (let s = 0; s < S; s++) if (s !== task.goalSector) d += arc(Rc, s); // parede do centro, com uma entrada
+    for (let s = 0; s < S; s++) if (s !== 0) d += arc(Rc + R * w, s); // parede de fora, com a entrada no setor 0
+    for (let ri = 0; ri < R - 1; ri++) for (let s = 0; s < S; s++) if (task.circ[id(ri, s)]) d += arc(Rc + (ri + 1) * w, s);
+    for (let ri = 0; ri < R; ri++) for (let s = 0; s < S; s++) if (task.rad[id(ri, s)]) { const [x0, y0] = P(Rc + ri * w, (s + 1) * th), [x1, y1] = P(Rc + (ri + 1) * w, (s + 1) * th); d += `M${x0} ${y0}L${x1} ${y1}`; }
+    root.innerHTML = `<div class="maze"><svg viewBox="0 0 ${2 * C} ${2 * C}"><circle cx="${C}" cy="${C}" r="${Rc + R * w}" fill="#fff8ea"/><circle cx="${C}" cy="${C}" r="${Rc}" fill="#ffe0b2"/>
+      <path class="trailp" d="" stroke="#ff9800" stroke-width="${w * 0.34}" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>
+      <text x="${C}" y="${C + 4}" font-size="44" text-anchor="middle" dominant-baseline="middle">${task.prize}</text>
+      <path d="${d}" stroke="#4e3418" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <text class="whoe" font-size="34" text-anchor="middle" dominant-baseline="middle">${task.who}</text></svg></div>`;
+    const svg = U.$('svg', root), trailp = U.$('.trailp', root), whoE = U.$('.whoe', root);
+    const start = id(R - 1, 0), CENTER = -1; const path = [start]; let done = false;
+    const cpos = c => c === CENTER ? [C, C] : (() => { const ri = Math.floor(c / S), s = c % S; return P(Rc + (ri + 0.5) * w, (s + 0.5) * th).map(Number); })();
+    const redraw = () => { trailp.setAttribute('d', path.map((c, k) => (k ? 'L' : 'M') + cpos(c).join(' ')).join('')); const [x, y] = cpos(path[path.length - 1]); whoE.setAttribute('x', x); whoE.setAttribute('y', y + 3); };
+    const open = (a, b) => {
+      if (b === CENTER) return a === id(0, task.goalSector);
+      if (a === CENTER) return false;
+      const ar = Math.floor(a / S), as = a % S, br = Math.floor(b / S), bs = b % S;
+      if (ar === br && bs === (as + 1) % S) return !task.rad[a];
+      if (ar === br && as === (bs + 1) % S) return !task.rad[b];
+      if (as === bs && br === ar + 1) return !task.circ[a];
+      if (as === bs && ar === br + 1) return !task.circ[b];
+      return false;
+    };
+    const cellAt = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); const dx = p.x - C, dy = p.y - C; const rr = Math.hypot(dx, dy); if (rr < Rc) return CENTER; const ri = Math.floor((rr - Rc) / w); if (ri >= R) return -2; let a = Math.atan2(dy, dx); if (a < 0) a += 2 * Math.PI; return id(ri, Math.floor(a / th)); };
+    let drawing = false;
+    function visit(c) {
+      if (done || c === -2) return; const last = path[path.length - 1]; if (c === last) return;
+      if (path.length > 1 && c === path[path.length - 2]) { path.pop(); redraw(); return; }
+      if (open(last, c) && !path.includes(c)) { path.push(c); redraw(); if (c === CENTER) { done = true; api.ok(); } }
+    }
+    redraw();
+    svg.addEventListener('pointerdown', e => { e.preventDefault(); svg.setPointerCapture(e.pointerId); drawing = true; const c = cellAt(e); if (path.includes(c)) { while (path[path.length - 1] !== c) path.pop(); redraw(); } else visit(c); });
+    svg.addEventListener('pointermove', e => { if (drawing) visit(cellAt(e)); });
+    svg.addEventListener('pointerup', () => { drawing = false; });
+    const nbs = a => { const ri = Math.floor(a / S), s = a % S; const out = [id(ri, s + 1), id(ri, s - 1)]; if (ri + 1 < R) out.push(id(ri + 1, s)); if (ri > 0) out.push(id(ri - 1, s)); if (ri === 0) out.push(CENTER); return out; };
+    function solve() { const from = path[path.length - 1]; const prev = new Map([[from, null]]); const q = [from]; while (q.length) { const a = q.shift(); if (a === CENTER) break; for (const b of nbs(a)) if (!prev.has(b) && open(a, b)) { prev.set(b, a); q.push(b); } } if (!prev.has(CENTER)) return []; const out = []; for (let c = CENTER; c !== from; c = prev.get(c)) out.unshift(c); return out; }
+    G._cmazeSolve = () => { const s0 = solve(); return s0.map(cpos); };
+    return {
+      hint(level) { let sol = solve(); while (!sol.length && path.length > 1) { path.pop(); sol = solve(); } const steps = level === 1 ? sol.slice(0, 2) : sol.slice(0, Math.ceil(sol.length / 2)); steps.forEach(c => path.push(c)); redraw(); if (path[path.length - 1] === CENTER) { done = true; api.ok(); } },
+      destroy() { },
+    };
+  };
+
   G.Mod = Mod;
 })();

@@ -130,13 +130,33 @@
         const ctx = Engine.ctxFor(p, { focus: lvl.focus || [] });
         for (let i = 0; i < (sub.tasks || 3); i++) {
           const ctxI = Object.assign({}, ctx, { focus: i === 0 ? ctx.focus : (ctx.focus || []).slice(1) });
-          let tk, guard = 0;
-          do { tk = sub.gen(r, lvl.tier, ctxI); guard++; } while (guard < 6 && tasks.some(x => JSON.stringify(x.options || x.grid || x.letter || x.word) === JSON.stringify(tk.options || tk.grid || tk.letter || tk.word)));
+          // Evita tarefas com a mesma solução no mesmo nível (sempre) e nos níveis anteriores desta categoria (sempre que possível)
+          const recent = (p.recent && p.recent[sid]) || [];
+          const levelKeys = tasks.map(Engine.taskKey);
+          let tk, key, guard = 0;
+          for (;;) {
+            tk = sub.gen(r, lvl.tier, ctxI); key = Engine.taskKey(tk); guard++;
+            if (!key || guard >= 25) break;
+            if (levelKeys.includes(key)) continue;
+            const isFocus = i === 0 && (ctx.focus || []).length;
+            if (!isFocus && guard < 10 && recent.includes(key)) continue; // evita os últimos níveis
+            if (!isFocus && guard < 18 && recent.slice(-3).includes(key)) continue; // pelo menos não repete o nível anterior
+            break;
+          }
           tk.sub = sid; tk.tier = lvl.tier; tasks.push(tk);
+          if (key) { p.recent = p.recent || {}; p.recent[sid] = recent.concat(key).slice(-10); }
         }
       }
       p.current = { n: lvl.n, mode: mode || 'adventure', kind: lvl.kind, comp: lvl.comp, sub: lvl.sub, tier: lvl.tier, game: lvl.game, tasks, idx: 0, stats: [], startedAt: Date.now(), assess: lvl.kind === 'assess' ? Engine.assessPlan(p, lvl.comp) : null };
       return p.current;
+    },
+    // Chave da "solução" de uma tarefa: duas tarefas com a mesma chave pareceriam repetidas à criança
+    taskKey(tk) {
+      if (!tk || ['sudoku', 'maze', 'cmaze', 'diff', 'findall', 'tangle', 'game', 'repeat'].includes(tk.module)) return null;
+      const txt = h => String(h || '').replace(/<[^>]+>/g, '').trim();
+      if (tk.module === 'choice') { const o = tk.options.find(x => x.id === tk.answer) || {}; return tk.module + '|' + (tk.items || []).join() + '|' + txt(o.html) + '|' + (o.html && !txt(o.html) ? o.html.length : ''); }
+      if (tk.module === 'match') return 'match|' + tk.left.map(o => o.id).sort().join();
+      return tk.module + '|' + JSON.stringify([tk.items, tk.vals, tk.n, tk.word, tk.letter, tk.cards && tk.cards.map(c => c.label), tk.words && tk.words.map(w => w.id).sort()]);
     },
     // Treino livre: nível fora da aventura (não desbloqueia nada)
     buildTraining(p, sid, tier) {

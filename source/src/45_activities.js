@@ -73,6 +73,7 @@
 
   // ---------- LETRAS ----------
   const WS_WORDS = G.WORDS.filter(w => /^[a-z]+$/.test(w.id));
+  const WS_WORDS_ACC = G.WORDS.filter(w => /^[a-zçãáéíóúâêôõ]+$/.test(w.id)); // a sopa de letras aceita acentos (CÃO, MAÇÃ)
   const LETTERS = 'ABCDEFGHIJLMNOPRSTUVZ';
   addSub('let', 'sopa', {
     name: 'Sopa de letras', maxTier: 3,
@@ -81,7 +82,7 @@
       let grid, placed, tries = 0;
       do {
         grid = Array.from({ length: n }, () => Array(n).fill(null)); placed = [];
-        const pool = U.shuffle(r, WS_WORDS.filter(w => w.id.length >= 3 && w.id.length <= n));
+        const pool = U.shuffle(r, WS_WORDS_ACC.filter(w => w.id.length >= 3 && w.id.length <= n));
         for (const w of pool) {
           if (placed.length >= k) break;
           const W = w.id.toUpperCase();

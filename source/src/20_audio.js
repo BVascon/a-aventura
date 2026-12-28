@@ -9,15 +9,27 @@
 
   function norm(l) { return String(l || '').replace('_', '-').toLowerCase(); }
   function loadVoices() { voices = synth ? synth.getVoices() : []; }
-  if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+  if (synth) { loadVoices(); if (synth.addEventListener) synth.addEventListener('voiceschanged', loadVoices); else synth.onvoiceschanged = loadVoices; }
+  let lastCancel = 0, unlocked = false;
+  // Telemóveis e tablets: a voz e o som só ficam disponíveis depois de um primeiro toque no ecrã.
+  function unlock() {
+    if (unlocked) return; unlocked = true;
+    try { if (synth) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'pt-PT'; synth.speak(u); loadVoices(); } } catch (e) { }
+    try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { }
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, { capture: true }));
+  // Espera pela lista de vozes (no Android chega com atraso)
+  function voicesReady(ms = 1200) {
+    return new Promise(res => { if (!synth || voices.length) return res(); const t0 = Date.now(); const iv = setInterval(() => { loadVoices(); if (voices.length || Date.now() - t0 > ms) { clearInterval(iv); res(); } }, 100); });
+  }
 
   const A = {
     opts: { variant: 'en-GB', allowOtherEnglish: true, voiceVol: 1, sfxVol: 0.5, rate: 0.9 },
     onSubtitle: null, // callback(texto) para legendas
     voices() { return voices; },
     ptVoice() {
-      // Só aceita pt-PT. Nunca substitui por pt-BR.
-      const v = voices.filter(v => norm(v.lang) === 'pt-pt');
+      // Prefere pt-PT. Nunca escolhe uma voz pt-BR.
+      let v = voices.filter(v => norm(v.lang) === 'pt-pt' || norm(v.lang) === 'por-prt' || /portugal|portugu[eê]s \(portugal\)/i.test(v.name));
       return v.find(x => x.localService) || v[0] || null;
     },
     enVoice() {
@@ -33,12 +45,12 @@
         en: en ? en.name + ' (' + en.lang + ')' : null,
         enExact: !!(en && norm(en.lang) === norm(A.opts.variant)),
         ptOffline: !!(pt && pt.localService), enOffline: !!(en && en.localService),
-        hasBR: voices.some(v => norm(v.lang) === 'pt-br'),
+        hasBR: voices.some(v => norm(v.lang) === 'pt-br'), count: voices.length,
       };
     },
     stop() {
       token++;
-      if (synth) synth.cancel();
+      if (synth && (synth.speaking || synth.pending)) { synth.cancel(); lastCancel = Date.now(); }
       if (currentAudio) { try { currentAudio.pause(); } catch (e) { } currentAudio = null; }
     },
     // segs: [{t:'texto', l:'pt'|'en'} | {blob}]  → Promise resolvida no fim
@@ -79,6 +91,7 @@
     sfx(kind) {
       try {
         if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
         const now = actx.currentTime;
         const notes = kind === 'ok' ? [660, 880] : kind === 'win' ? [523, 659, 784, 1046] : kind === 'tap' ? [520] : [330, 300];
         notes.forEach((f, i) => {
@@ -94,20 +107,19 @@
     },
   };
 
-  function speakOne(seg, my) {
+  async function speakOne(seg, my) {
+    if (!synth) return;
+    await voicesReady();
+    // No Android, falar logo a seguir a cancelar perde a frase: espera um instante.
+    const since = Date.now() - lastCancel; if (since < 180) await G.U.sleep(180 - since);
+    if (my !== token) return;
     return new Promise(res => {
-      if (!synth) { res(); return; }
       const isEn = seg.l === 'en';
       const v = isEn ? A.enVoice() : A.ptVoice();
       if (A.onSubtitle && !isEn) A.onSubtitle(seg.t);
-      if (!v) {
-        // Sem voz correta: não falar com outra variante (evita pt-BR). Mostra legenda.
-        if (A.onSubtitle) A.onSubtitle(seg.t);
-        setTimeout(res, 300 + seg.t.length * 40);
-        return;
-      }
       const u = new SpeechSynthesisUtterance(seg.t);
-      u.voice = v; u.lang = v.lang;
+      // Se o sistema não lista a voz (comum em Android), pede-a pela língua e o motor escolhe.
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = isEn ? A.opts.variant : 'pt-PT';
       u.rate = (seg.rate || (isEn ? 0.85 : A.opts.rate));
       u.pitch = 1.05;
       u.volume = A.opts.voiceVol;
@@ -117,6 +129,7 @@
       // segurança: alguns motores Android não disparam onend
       setTimeout(fin, 1500 + seg.t.length * 120);
       if (my !== token) { fin(); return; }
+      try { synth.resume(); } catch (e) { }
       synth.speak(u);
     });
   }

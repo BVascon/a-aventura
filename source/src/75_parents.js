@@ -12,7 +12,7 @@
       const s = A.status();
       const li = (ok, txt) => `<li class="${ok ? 'ok' : 'bad'}">${ok ? '✅' : '⚠️'} ${txt}</li>`;
       return `<ul class="voicestatus">${!s.supported ? li(false, 'Este navegador não suporta voz sintetizada.') : ''}
-        ${li(!!s.pt, s.pt ? 'Voz pt-PT: ' + U.esc(s.pt) + (s.ptOffline ? ' (offline)' : ' (pode precisar de internet)') : 'Sem voz português (Portugal). Instalem em Definições Android → Texto para voz → Google → Instalar dados de voz → Português (Portugal). O jogo não usa pt-BR.')}
+        ${li(!!s.pt, s.pt ? 'Voz pt-PT: ' + U.esc(s.pt) + (s.ptOffline ? ' (offline)' : ' (pode precisar de internet)') : (s.count ? 'O sistema não mostra uma voz português (Portugal); o jogo pede-a ao motor de voz pela língua. Se ouvirem sotaque do Brasil ou nada, instalem: Definições Android → Texto para voz → Google → Instalar dados de voz → Português (Portugal).' : 'O sistema ainda não listou vozes (normal em telemóveis antes do primeiro toque). Carreguem em ▶ Testar.'))}
         ${li(!!s.en && s.enExact, s.en ? 'Voz inglesa: ' + U.esc(s.en) + (s.enExact ? '' : ' — não é a variante escolhida') : 'Sem voz inglesa instalada.')}</ul>`;
     },
     bindGear(btn) {

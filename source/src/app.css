@@ -246,3 +246,8 @@ details.comp{background:#fff;border-radius:16px;box-shadow:0 2px 6px rgba(0,0,0,
 .ordercards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center} .oc{min-width:150px;min-height:160px} .oc small{font-size:16px;color:#5d4a2f;text-align:center}
 .badge{position:absolute;top:-14px;left:-14px;width:44px;height:44px;border-radius:50%;background:var(--gold);color:#4a3317;font-family:var(--display);font-size:26px;display:grid;place-items:center;border:3px solid #fff3c4;box-shadow:0 3px 0 #7a5410}
 .badge:empty{display:none} .icard .badge{position:static}
+
+.cena{position:relative;width:min(80vw,440px);height:min(42vh,300px)} .cena .cbg{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);font-size:min(36vh,250px);opacity:.9;font-family:"Noto Color Emoji",sans-serif} .cena .ci{position:absolute;transform:translate(-50%,-50%);font-size:clamp(30px,5vw,44px);font-family:"Noto Color Emoji",sans-serif}
+.cena.mini{width:160px;height:120px} .cena.mini .cbg{font-size:110px} .cena.mini .ci{font-size:28px}
+.sets{display:flex;gap:6px;border:3px solid #c9a161;border-radius:40px;padding:6px 10px;background:#fff} .sets>span{border:2px dashed #d9b77a;border-radius:30px;padding:4px 8px;display:flex;align-items:center}
+.shape{display:block}
